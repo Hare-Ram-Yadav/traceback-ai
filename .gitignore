@@ -1,0 +1,12 @@
+# Ignore system-specific files (like Mac's folder settings)
+.DS_Store
+
+# Ignore environment variables / secrets
+.env
+
+# Ignore node dependencies (for Node.js / JavaScript projects)
+node_modules/
+
+# Ignore log files
+*.log
+.env
