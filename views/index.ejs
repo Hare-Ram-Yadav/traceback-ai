@@ -1,0 +1,378 @@
+<%- include('partials/header') %>
+    <main>
+        <!-- <h1><%= welcomeMessage %></h1>
+        <p>This is the home page.</p>
+        <form action="/register" method="POST">
+            <label for="name">Name:</label>
+            <input type="text" id="name" name="name" required>
+            <br>
+            <label for="email">Email:</label>
+            <input type="email" id="email" name="email" required>
+            <br>
+            <label for="password">Password:</label>
+            <input type="password" id="password" name="password" required>
+            <br>
+            <button type="submit">Register</button>
+        </form> -->
+        <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TraceBack AI - Lost Today, Found Tomorrow</title>
+
+  <link rel="stylesheet" href="/css/style.css">
+  
+</head>
+
+<body>
+
+  <!-- ================= HEADER ================= -->
+
+  <header>
+    <div class="container nav">
+
+      <a href="/" class="brand">
+        <span class="brand-logo"></span>
+
+        <span>
+          <span class="brand-title">TraceBack AI</span>
+          <span class="brand-subtitle">
+            Lost Today, Found Tomorrow.
+          </span>
+        </span>
+      </a>
+
+      <nav>
+        <a href="/" class="active">Home</a>
+        <a href="#report">Report Item</a>
+        <a href="#search">Search</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="search-btn">⌕</button>
+        <button class="login">Login</button>
+        <a href="/register"><button class="signup">Sign Up</button></a>
+      </div>
+
+    </div>
+  </header>
+
+
+  <!-- ================= HERO ================= -->
+
+  <section class="hero">
+
+    <div class="container hero-inner">
+
+      <div class="hero-content">
+
+        <div class="eyebrow">
+          <span>AI Powered</span>
+          <span>Faster</span>
+          <span>Smarter</span>
+        </div>
+
+        <h1>
+          Find What's Lost,<br>
+          with the <span>Power of AI</span>
+        </h1>
+
+        <p class="hero-description">
+          TraceBack AI helps you report, search and recover lost items
+          using advanced AI matching. Whether it's a phone, wallet,
+          bag or any personal item — we make sure it finds its way back.
+        </p>
+
+        <div class="hero-buttons">
+
+          <a href="#report" class="btn btn-primary">
+            <span>+</span>
+            Report Lost / Found Item
+            <span>→</span>
+          </a>
+
+          <a href="#search" class="btn btn-secondary">
+            ⌕ Search Items →
+          </a>
+
+        </div>
+
+      </div>
+
+
+      <!-- Floating Icons -->
+
+      <div class="floating one">🤖</div>
+      <div class="floating two">▣</div>
+      <div class="floating three">▯</div>
+      <div class="floating four">⌖</div>
+
+
+      <!-- Match Card -->
+
+      <div class="match-card">
+
+        <div class="match-image">
+          🎒
+        </div>
+
+        <h4>Possible Match Found!</h4>
+
+        <p>
+          Your lost item matches with a found item.
+        </p>
+
+        <div class="confidence">
+          92%
+        </div>
+
+        <div class="confidence-label">
+          Match Confidence
+        </div>
+
+        <a href="#search" class="view-details">
+          View Details →
+        </a>
+
+      </div>
+
+      <div class="backpack">
+        🎒
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <!-- ================= FEATURES ================= -->
+
+  <section class="features">
+
+    <div class="container feature-grid">
+
+      <article class="feature">
+        <div class="feature-icon">▤</div>
+        <h3>Easy Reporting</h3>
+        <p>
+          Quickly report lost or found
+          items with details and photos.
+        </p>
+      </article>
+
+      <article class="feature">
+        <div class="feature-icon">♧</div>
+        <h3>AI Matching</h3>
+        <p>
+          Smart matching using text,
+          image, location and more.
+        </p>
+      </article>
+
+      <article class="feature">
+        <div class="feature-icon">♧</div>
+        <h3>Real-time Alerts</h3>
+        <p>
+          Get notified when a
+          possible match is found.
+        </p>
+      </article>
+
+      <article class="feature">
+        <div class="feature-icon">♢</div>
+        <h3>Secure Claim Process</h3>
+        <p>
+          Verify and claim your item
+          safely and easily.
+        </p>
+      </article>
+
+      <article class="feature">
+        <div class="feature-icon">⚙</div>
+        <h3>Admin Dashboard</h3>
+        <p>
+          Manage users, reports,
+          claims and system analytics.
+        </p>
+      </article>
+
+    </div>
+
+  </section>
+
+
+  <!-- ================= HOW IT WORKS ================= -->
+
+  <section class="how" id="about">
+
+    <div class="container">
+
+      <div class="section-label">
+        How It Works
+      </div>
+
+      <h2 class="section-title">
+        Simple Steps, Big Results
+      </h2>
+
+      <p class="section-subtitle">
+        From reporting to recovery — it's easy, fast and secure.
+      </p>
+
+
+      <div class="steps">
+
+        <article class="step">
+          <div class="step-icon">▤</div>
+          <h4>1. Report</h4>
+          <p>
+            Submit details and photo of
+            your lost or found item.
+          </p>
+        </article>
+
+        <article class="step">
+          <div class="step-icon">♧</div>
+          <h4>2. Match</h4>
+          <p>
+            Our AI compares and finds
+            possible matches.
+          </p>
+        </article>
+
+        <article class="step">
+          <div class="step-icon">♧</div>
+          <h4>3. Get Notified</h4>
+          <p>
+            Receive alerts for
+            relevant matches.
+          </p>
+        </article>
+
+        <article class="step">
+          <div class="step-icon">♢</div>
+          <h4>4. Claim</h4>
+          <p>
+            Request a claim and
+            verify the item.
+          </p>
+        </article>
+
+        <article class="step">
+          <div class="step-icon">✓</div>
+          <h4>5. Recover</h4>
+          <p>
+            Get your item back
+            with confidence.
+          </p>
+        </article>
+
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <!-- ================= IMPACT ================= -->
+
+  <section class="impact">
+
+    <div class="impact-title">
+      <h3>Our Impact</h3>
+      <p>Real people. Real items. Real recoveries.</p>
+    </div>
+
+    <div class="metric">
+      <div class="metric-icon">◇</div>
+      <div>
+        <strong>1,250+</strong>
+        <span>Total Items Reported</span>
+      </div>
+    </div>
+
+    <div class="metric">
+      <div class="metric-icon">⌕</div>
+      <div>
+        <strong>980+</strong>
+        <span>Items Matched</span>
+      </div>
+    </div>
+
+    <div class="metric">
+      <div class="metric-icon">✓</div>
+      <div>
+        <strong>720+</strong>
+        <span>Items Returned</span>
+      </div>
+    </div>
+
+    <div class="metric">
+      <div class="metric-icon">♧</div>
+      <div>
+        <strong>95%</strong>
+        <span>Success Rate</span>
+      </div>
+    </div>
+
+  </section>
+
+
+  <!-- ================= FOOTER ================= -->
+
+  <footer id="contact">
+
+    <div class="container">
+
+      <div class="footer-main">
+
+        <div class="footer-brand">
+
+          <span class="footer-logo"></span>
+
+          <span>
+            <strong>TraceBack AI</strong>
+            <small>Lost Today, Found Tomorrow.</small>
+          </span>
+
+        </div>
+
+        <div class="footer-nav">
+          <a href="/">Home</a>
+          <a href="#report">Report Item</a>
+          <a href="#search">Search</a>
+          <a href="#about">About</a>
+          <a href="#contact">Contact</a>
+        </div>
+
+        <div class="social">
+          <span>f</span>
+          <span>♥</span>
+          <span>in</span>
+          <span>◎</span>
+        </div>
+
+      </div>
+
+      <div class="footer-bottom">
+        <span>
+          © 2025 TraceBack AI. All rights reserved.
+        </span>
+
+        <span>
+          Smarter Search | Safer Returns | Powered by AI
+        </span>
+      </div>
+
+    </div>
+
+  </footer>
+
+</body>
+</html>
+
+    </main>
+<%- include('partials/footer') %>

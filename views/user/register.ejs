@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create an account</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { 
+     margin: 0;
+     background: #f0f2f5;
+     color: #1c1e21;
+     font-family: Arial, Helvetica, sans-serif;
+     }
+    header {
+       height: 82px; 
+       background: #fff;
+        box-shadow: 0 2px 5px #00000018;
+       }
+    .header-inner {
+       max-width: 980px;
+        height: 100%;
+         margin: auto; 
+         display: flex;
+          align-items: center;
+           justify-content: space-between;
+           }
+    .brand { 
+      color: #2877c7;
+       font-size: 38px;
+        font-weight: 700;
+         letter-spacing: -2px;
+          text-decoration: none;
+         }
+    .login {
+       display: flex;
+        align-items: end;
+         gap: 10px;
+         }
+    .login label {
+       display: block; 
+       margin-bottom: 5px;
+        font-size: 12px;
+       }
+    input, select {
+      width: 170px;
+       height: 30px; 
+       padding: 5px; 
+       border: 1px solid #ccd0d5;
+       }
+    .login button {
+       height: 30px;
+        padding: 0 12px;
+         border: 0;
+          border-radius: 3px;
+           background: #2877c7;
+            color: white;
+             font-weight: 700;
+              cursor: pointer;
+             }
+    main {
+       max-width: 980px;
+        margin: 38px auto;
+         display: flex;
+          justify-content: center;
+         }
+    .card {
+       width: 750px;
+        padding: 20px;
+         border-radius: 7px;
+          background: white;
+           box-shadow: 0 2px 8px #00000018;
+           align-items: center;
+           }
+    h1 {
+       margin: 0 0 5px;
+        font-size: 30px;
+       }
+    .subtitle {
+       margin: 0 0 18px;
+        color: #606770;
+         font-size: 15px;
+         }
+    .name-row, .date-row { 
+      display: flex; gap: 10px;
+     }
+    .field {
+       width: 100%;
+        margin-bottom: 10px;
+       }
+    .field input, .field select {
+       width: 100%;
+        height: 41px;
+         padding: 8px 10px;
+          border: 1px solid #ccd0d5;
+           border-radius: 5px;
+            background: white;
+           }
+    .section-label {
+       margin: 7px 0 5px;
+        color: #606770;
+         font-size: 12px;
+         }
+    .date-row select {
+       height: 37px;
+       }
+    .gender-options {
+       display: flex;
+        gap: 10px;
+        align-items: center;
+      
+       }
+    .gender-options label {
+       flex: 1;
+        display: flex;
+         align-items: center;
+          justify-content: space-between;
+           padding: 8px 10px;
+            border: 1px solid #ccd0d5;
+             border-radius: 5px;
+              font-size: 15px;
+             }
+    .gender-options input {
+       margin: 0;
+       }
+    .fine-print {
+       margin: 12px 0;
+        color: #777;
+         font-size: 11px; 
+         line-height: 1.45; 
+        }
+    .fine-print a, .existing a { 
+      color: #2877c7; 
+      text-decoration: none;
+     }
+    .submit {
+       display: block; 
+       min-width: 190px;
+        margin: 16px auto 6px;
+         padding: 9px 24px;
+          border: 0;
+           border-radius: 6px;
+            background: #35a451;
+             color: white; 
+             font-size: 18px; 
+             font-weight: 700;
+              cursor: pointer;
+             }
+    .existing {
+       margin: 14px 0 0;
+        text-align: center;
+         font-size: 14px;
+         }
+    @media (max-width: 700px) {
+      header {
+         height: auto; 
+         padding: 14px 16px;
+         }
+      .header-inner {
+         align-items: flex-start;
+          flex-direction: column;
+           gap: 12px;
+           }
+      .brand {
+         font-size: 32px;
+         }
+      .login { 
+        width: 100%;
+         align-items: end;
+          flex-wrap: wrap;
+         }
+      .login input { 
+        width: min(38vw, 170px);
+       }
+      main {
+         margin: 22px 12px; justify-content: center;
+         }
+      .card {
+         width: 100%;
+          max-width: 435px;
+         }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="Home">connect</a>
+      <form class="login" action="/user/login" method="post">
+        <div><label for="login-email">Email or phone</label><input id="login-email" type="text" name="email" autocomplete="username"></div>
+        <div><label for="login-password">Password</label><input id="login-password" type="password" name="password" autocomplete="current-password"></div>
+        <button type="submit">Log in</button>
+      </form>
+    </div>
+  </header>
+
+  <main>
+    <section class="card" aria-labelledby="register-heading">
+      <h1 id="register-heading">Create an account</h1>
+      <p class="subtitle">It’s quick and easy.</p>
+      <form action="/user/register" method="post">
+        <div class="name-row">
+          <div class="field"><input type="text" name="firstName" placeholder="First name" autocomplete="given-name" required></div>
+          <div class="field"><input type="text" name="lastName" placeholder="Last name" autocomplete="family-name" required></div>
+        </div>
+        <div class="field"><input type="email" name="email" placeholder="Email address" autocomplete="email" required></div>
+        <div class="field"><input type="password" name="password" placeholder="New password" autocomplete="new-password" minlength="8" required></div>
+
+        <div class="section-label">Date of birth</div>
+        <div class="date-row">
+          <div class="field"><select name="birthMonth" aria-label="Birth month" required><option value="">Month</option><% for (let month = 1; month <= 12; month++) { %><option value="<%= month %>"><%= new Date(2000, month - 1, 1).toLocaleString('en', { month: 'long' }) %></option><% } %></select></div>
+          <div class="field"><select name="birthDay" aria-label="Birth day" required><option value="">Day</option><% for (let day = 1; day <= 31; day++) { %><option value="<%= day %>"><%= day %></option><% } %></select></div>
+          <div class="field"><select name="birthYear" aria-label="Birth year" required><option value="">Year</option><% for (let year = new Date().getFullYear(); year >= 1905; year--) { %><option value="<%= year %>"><%= year %></option><% } %></select></div>
+        </div>
+
+        <div class="section-label">Gender</div>
+        <div class="gender-options">
+          <label>Woman <input type="radio" name="gender" value="woman" required></label>
+          <label>Man <input type="radio" name="gender" value="man"></label>
+          <label>Custom <input type="radio" name="gender" value="custom"></label>
+        </div>
+        <p class="fine-print">By selecting Create account, you agree to our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>. You may receive account updates by email.</p>
+        <button class="submit" type="submit">Create account</button>
+      </form>
+      <p class="existing"><a href="/user/login">Already have an account?</a></p>
+    </section>
+  </main>
+</body>
+</html>
