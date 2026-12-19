@@ -6,20 +6,29 @@
   "scripts": {
     "dev": "nodemon app.js",
     "start": "node app.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "python tests/test_matching_scenarios.py",
+    "test:matching": "python tests/test_matching_scenarios.py"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
     "bcrypt": "^6.0.0",
-    "body-parser": "^2.3.0",
+    "body-parser": "^2.4.0",
     "connect-flash": "^0.1.1",
+    "connect-mongo": "^6.0.0",
     "dotenv": "^17.4.2",
     "ejs": "^6.0.1",
-    "express": "^5.2.1",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
     "express-session": "^1.19.0",
-    "mongoose": "^9.10.2"
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.4",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.6",
+    "proxy-addr": "^2.0.8",
+    "qs": "^6.17.2"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"

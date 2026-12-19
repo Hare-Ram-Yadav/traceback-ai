@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title><%= pageTitle || 'Log in' %> | TraceBack AI</title>
+	<style>
+		* { box-sizing: border-box; }
+		body {
+			min-height: 100vh;
+			margin: 0;
+			display: grid;
+			grid-template-rows: auto 1fr;
+			font-family: Arial, Helvetica, sans-serif;
+			color: #193b65;
+			background: linear-gradient(135deg, #eff8ff, #fff 60%);
+		}
+		header {
+			height: 80px;
+			padding: 0 6%;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			background: #fff;
+			border-bottom: 1px solid #edf2f7;
+		}
+		.brand {
+			display: flex;
+			align-items: center;
+			gap: 11px;
+			color: #183c6a;
+			text-decoration: none;
+		}
+		.brand-mark {
+			width: 32px;
+			height: 32px;
+			border: 6px solid #2877c7;
+			border-radius: 50%;
+		}
+		.brand-name { font-size: 18px; font-weight: 800; }
+		.home-link, .register-link {
+			color: #2877c7;
+			font-weight: 700;
+			text-decoration: none;
+		}
+		.home-link:hover, .register-link:hover { text-decoration: underline; }
+		main {
+			width: min(100% - 32px, 430px);
+			margin: auto;
+			padding: 40px 0;
+		}
+		.card {
+			padding: 34px;
+			background: #fff;
+			border: 1px solid #e4edf7;
+			border-radius: 16px;
+			box-shadow: 0 16px 45px #193b6512;
+		}
+		h1 { margin: 0 0 8px; color: #102f58; font-size: 30px; }
+		.intro { margin: 0 0 26px; color: #70839b; line-height: 1.5; }
+		.field { margin-bottom: 18px; }
+		label { display: block; margin-bottom: 7px; font-size: 14px; font-weight: 700; }
+		input {
+			width: 100%;
+			height: 46px;
+			padding: 0 13px;
+			border: 1px solid #ccd9e8;
+			border-radius: 8px;
+			font: inherit;
+			color: #193b65;
+			transition: border-color .2s, box-shadow .2s;
+		}
+		input:focus {
+			outline: none;
+			border-color: #2877c7;
+			box-shadow: 0 0 0 3px #2877c726;
+		}
+		.error {
+			margin: 0 0 18px;
+			padding: 11px 13px;
+			border-radius: 8px;
+			background: #fff1f0;
+			color: #a12622;
+			font-size: 14px;
+		}
+		.submit {
+			width: 100%;
+			min-height: 46px;
+			margin-top: 4px;
+			border: 0;
+			border-radius: 8px;
+			background: #2877c7;
+			color: #fff;
+			font: inherit;
+			font-weight: 700;
+			cursor: pointer;
+			transition: background .2s, transform .2s;
+		}
+		.submit:hover { background: #1d5f9f; transform: translateY(-1px); }
+		.submit:focus-visible, .register-link:focus-visible, .home-link:focus-visible {
+			outline: 3px solid #80b9f1;
+			outline-offset: 3px;
+		}
+		.register-prompt {
+			margin: 23px 0 0;
+			padding-top: 20px;
+			border-top: 1px solid #edf2f7;
+			text-align: center;
+			color: #70839b;
+			font-size: 14px;
+		}
+		.register-link { display: inline-block; margin-left: 4px; }
+		@media (max-width: 480px) {
+			header { height: 68px; padding: 0 18px; }
+			.card { padding: 26px 22px; }
+		}
+	</style>
+</head>
+<body>
+	<header>
+		<a class="brand" href="/" aria-label="TraceBack AI home">
+			<span class="brand-mark" aria-hidden="true"></span>
+			<span class="brand-name">TraceBack AI</span>
+		</a>
+		<a class="home-link" href="/">Home</a>
+	</header>
+	<main>
+		<section class="card" aria-labelledby="login-heading">
+			<h1 id="login-heading">Welcome back</h1>
+			<p class="intro">Log in to continue your lost-and-found journey.</p>
+
+			<% if (typeof message !== 'undefined' && message) { %>
+				<p class="error" role="alert"><%= message %></p>
+			<% } %>
+
+			<form id="login-form" action="/user/login" method="POST">
+				<input type="hidden" name="next" value="<%= next %>">
+				<div class="field">
+					<label for="email">Email</label>
+					<input id="email" name="email" type="email" autocomplete="email" required>
+				</div>
+				<div class="field">
+					<label for="password">Password</label>
+					<input id="password" name="password" type="password" autocomplete="current-password" required>
+				</div>
+				<p style="text-align:right;margin:-8px 0 16px"><a class="register-link" href="/forgot-password">Forgot password?</a></p>
+				<button class="submit" type="submit">Log in</button>
+			</form>
+
+			<p class="register-prompt">New to TraceBack AI?
+				<a class="register-link" href="/user/register">Create an account</a>
+			</p>
+		</section>
+	</main>
+</body>
+</html>

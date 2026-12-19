@@ -1,0 +1,196 @@
+<%- include('../partials/header') %>
+
+<main class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h1 class="h3 mb-1">My History</h1>
+      <p class="text-muted mb-0">Items you reported as lost or found, plus your claim activity.</p>
+    </div>
+    <a href="/dashboard" class="btn btn-outline-primary btn-sm">Back to Dashboard</a>
+  </div>
+
+  <%
+    const reported = Array.isArray(reportedItems) ? reportedItems : [];
+    const found = Array.isArray(foundItems) ? foundItems : [];
+    const submittedClaims = Array.isArray(myClaims) ? myClaims : [];
+    const receivedClaims = Array.isArray(incomingClaims) ? incomingClaims : [];
+    const returnedStatuses = ['recovered', 'resolved', 'returned'];
+    const approvedStatuses = ['claim_approved', 'claimed'];
+    const formatItemStatus = (item) => {
+      if (!item) return 'N/A';
+      if (returnedStatuses.includes(item.status)) return 'Returned';
+      if (approvedStatuses.includes(item.status)) return 'Claim approved';
+      return item.status || item.type || 'reported';
+    };
+  %>
+
+  <ul class="nav nav-tabs mb-4" id="historyTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+      <button class="nav-link active" id="lost-tab" data-bs-toggle="tab" data-bs-target="#lost" data-tab-target="#lost" type="button" role="tab" aria-selected="true">
+        Lost <span class="badge text-bg-danger ms-1"><%= reported.length %></span>
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" id="found-tab" data-bs-toggle="tab" data-bs-target="#found" data-tab-target="#found" type="button" role="tab" aria-selected="false">
+        Found <span class="badge text-bg-success ms-1"><%= found.length %></span>
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" id="claims-tab" data-bs-toggle="tab" data-bs-target="#claims" data-tab-target="#claims" type="button" role="tab" aria-selected="false">
+        Claims <span class="badge text-bg-primary ms-1"><%= submittedClaims.length + receivedClaims.length %></span>
+      </button>
+    </li>
+  </ul>
+
+  <div class="tab-content">
+    <div class="tab-pane fade show active history-tab-pane" id="lost" role="tabpanel">
+      <% if (reported.length === 0) { %>
+        <div class="card text-center py-5">
+          <div class="card-body">
+            <h2 class="h5">No lost-item reports</h2>
+            <p class="text-muted">You have not reported any lost items yet.</p>
+            <a href="/#report" class="btn btn-primary">Report a lost item</a>
+          </div>
+        </div>
+      <% } else { %>
+        <div class="row g-3">
+          <% reported.forEach(function(item) { const isReturned = returnedStatuses.includes(item.status); const isApproved = approvedStatuses.includes(item.status); %>
+            <div class="col-md-6 col-lg-4">
+              <article class="card h-100">
+                <% if (item.imageUrl) { %>
+                  <img src="<%= item.imageUrl %>" class="card-img-top" alt="<%= item.itemName || 'Lost item' %>" style="height:220px;object-fit:cover">
+                <% } %>
+                <div class="card-body">
+                  <div class="d-flex justify-content-between align-items-start gap-2">
+                    <h2 class="h5 card-title"><%= item.itemName || 'Unnamed item' %></h2>
+                    <span class="badge text-bg-<%= isReturned ? 'success' : (isApproved ? 'info' : 'danger') %>">
+                      <%= formatItemStatus(item) %>
+                    </span>
+                  </div>
+                  <% if (item.category) { %><p class="text-muted mb-2"><%= item.category %><% if (item.color) { %> · <%= item.color %><% } %><% if (item.brand) { %> · <%= item.brand %><% } %></p><% } %>
+                  <% if (item.description) { %><p class="card-text"><%= item.description %></p><% } %>
+                  <p class="small text-muted mb-0">
+                    <strong>Reported:</strong>
+                    <%= item.createdAt ? new Date(item.createdAt).toLocaleDateString() : 'Date unavailable' %>
+                    <% if (item.location) { %><br><strong>Location:</strong> <%= item.location %><% } %>
+                  </p>
+                </div>
+                <div class="card-footer bg-transparent d-flex gap-2">
+                  <a href="/items/<%= item._id || item.id %>" class="btn btn-sm btn-outline-primary">View details</a>
+                  <% if (!isReturned) { %>
+                    <form action="/items/<%= item._id || item.id %>/resolve" method="POST" class="d-inline">
+                      <button type="submit" class="btn btn-sm btn-outline-success">Mark returned</button>
+                    </form>
+                  <% } %>
+                </div>
+              </article>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+
+    <div class="tab-pane fade history-tab-pane" id="found" role="tabpanel">
+      <% if (found.length === 0) { %>
+        <div class="card text-center py-5">
+          <div class="card-body">
+            <h2 class="h5">No found-item reports</h2>
+            <p class="text-muted">You have not reported any found items yet.</p>
+            <a href="/#report" class="btn btn-success">Report a found item</a>
+          </div>
+        </div>
+      <% } else { %>
+        <div class="row g-3">
+          <% found.forEach(function(item) { const isReturned = returnedStatuses.includes(item.status); const isApproved = approvedStatuses.includes(item.status); %>
+            <div class="col-md-6 col-lg-4">
+              <article class="card h-100">
+                <% if (item.imageUrl) { %>
+                  <img src="<%= item.imageUrl %>" class="card-img-top" alt="<%= item.itemName || 'Found item' %>" style="height:220px;object-fit:cover">
+                <% } %>
+                <div class="card-body">
+                  <div class="d-flex justify-content-between align-items-start gap-2">
+                    <h2 class="h5 card-title"><%= item.itemName || 'Unnamed item' %></h2>
+                    <span class="badge text-bg-<%= isReturned ? 'success' : (isApproved ? 'info' : 'primary') %>">
+                      <%= formatItemStatus(item) %>
+                    </span>
+                  </div>
+                  <% if (item.category) { %><p class="text-muted mb-2"><%= item.category %><% if (item.color) { %> · <%= item.color %><% } %><% if (item.brand) { %> · <%= item.brand %><% } %></p><% } %>
+                  <% if (item.description) { %><p class="card-text"><%= item.description %></p><% } %>
+                  <p class="small text-muted mb-0">
+                    <strong>Reported:</strong>
+                    <%= item.createdAt ? new Date(item.createdAt).toLocaleDateString() : 'Date unavailable' %>
+                    <% if (item.location) { %><br><strong>Found at:</strong> <%= item.location %><% } %>
+                  </p>
+                </div>
+                <div class="card-footer bg-transparent">
+                  <a href="/items/<%= item._id || item.id %>" class="btn btn-sm btn-outline-primary">View details</a>
+                </div>
+              </article>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+
+    <div class="tab-pane fade history-tab-pane" id="claims" role="tabpanel">
+      <div class="row g-4">
+        <div class="col-md-6">
+          <h2 class="h5 mb-3">Claims I Submitted (<%= submittedClaims.length %>)</h2>
+          <% if (!submittedClaims.length) { %>
+            <p class="text-muted">No claims submitted yet.</p>
+          <% } else { %>
+            <% submittedClaims.forEach(function(claim) { %>
+              <article class="card mb-3">
+                <div class="card-body">
+                  <div class="d-flex justify-content-between">
+                    <strong><%= claim.lostItem ? claim.lostItem.itemName : 'Lost item' %></strong>
+                    <span class="badge text-bg-<%= claim.status === 'approved' ? 'success' : (claim.status === 'rejected' ? 'danger' : (claim.status === 'cancelled' ? 'secondary' : (claim.status === 'under_review' ? 'info' : 'warning'))) %>"><%= claim.status %></span>
+                  </div>
+                  <p class="small text-muted mb-1">Matched with: <%= claim.foundItem ? claim.foundItem.itemName : 'Found item' %> (<%= claim.matchPercentage %>% similarity)</p>
+                  <p class="small mb-1">Item status: <strong><%= formatItemStatus(claim.lostItem) %></strong></p>
+                  <p class="small text-muted mb-0">Finder verified: <%= claim.finderVerified ? 'Yes' : 'Pending' %></p>
+                  <% if (claim.status === 'approved' && claim.lostItem && claim.lostItem.status === 'claim_approved') { %>
+                    <form action="/claims/<%= claim._id %>/return" method="POST" class="mt-2">
+                      <button type="submit" class="btn btn-sm btn-success">Confirm item received (Returned)</button>
+                    </form>
+                  <% } else if (['pending', 'under_review'].includes(claim.status)) { %>
+                    <form action="/claims/<%= claim._id %>/cancel" method="POST" class="mt-2">
+                      <button type="submit" class="btn btn-sm btn-outline-secondary">Cancel claim</button>
+                    </form>
+                  <% } %>
+                </div>
+              </article>
+            <% }) %>
+          <% } %>
+        </div>
+        <div class="col-md-6">
+          <h2 class="h5 mb-3">Claims on My Found Items (<%= receivedClaims.length %>)</h2>
+          <% if (!receivedClaims.length) { %>
+            <p class="text-muted">No claims received on your found items.</p>
+          <% } else { %>
+            <% receivedClaims.forEach(function(claim) { %>
+              <article class="card mb-3">
+                <div class="card-body">
+                  <div class="d-flex justify-content-between">
+                    <strong><%= claim.foundItem ? claim.foundItem.itemName : 'Found item' %></strong>
+                    <span class="badge text-bg-<%= claim.status === 'approved' ? 'success' : (claim.status === 'rejected' ? 'danger' : (claim.status === 'cancelled' ? 'secondary' : (claim.status === 'under_review' ? 'info' : 'warning'))) %>"><%= claim.status %></span>
+                  </div>
+                  <p class="small text-muted mb-1">Similarity: <%= claim.matchPercentage %>% · Finder verified: <%= claim.finderVerified ? 'Yes' : 'No' %></p>
+                  <p class="small mb-0">Item status: <strong><%= formatItemStatus(claim.foundItem) %></strong></p>
+                  <% if (claim.status === 'approved' && claim.foundItem && claim.foundItem.status === 'claim_approved') { %>
+                    <form action="/claims/<%= claim._id %>/return" method="POST" class="mt-2">
+                      <button type="submit" class="btn btn-sm btn-primary">Confirm physical handover (Returned)</button>
+                    </form>
+                  <% } %>
+                </div>
+              </article>
+            <% }) %>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="/js/history.js"></script>
+<%- include('../partials/footer') %>

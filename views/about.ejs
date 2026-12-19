@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About | TraceBack AI</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#193b65;font-family:Arial,sans-serif}.main{width:min(900px,calc(100% - 32px));margin:50px auto}.card{padding:36px;background:#fff;border:1px solid #e4edf7;border-radius:16px;box-shadow:0 12px 35px #193b650d}.back{display:inline-block;margin-bottom:18px;color:#2877c7;text-decoration:none;font-weight:700}h1{margin-top:0}p{line-height:1.7;color:#5c728d}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:24px}.grid div{padding:18px;border-radius:12px;background:#edf6ff}.grid strong{display:block;margin-bottom:6px}@media(max-width:650px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <main class="main">
+    <a class="back" href="/">← Back to home</a>
+    <article class="card">
+      <h1>About TraceBack AI</h1>
+      <p><%= typeof aboutMessage !== 'undefined' ? aboutMessage : 'TraceBack AI helps people report lost items, search found reports, and submit verified claims.' %></p>
+      <div class="grid">
+        <div><strong>Report</strong>Submit detailed lost or found reports.</div>
+        <div><strong>Match</strong>Compare categories, text, location, date, brand, color, and photos.</div>
+        <div><strong>Recover</strong>Request a verified claim and return the item safely.</div>
+      </div>
+    </article>
+  </main>
+</body>
+</html>

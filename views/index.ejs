@@ -1,26 +1,13 @@
-<%- include('partials/header') %>
-    <main>
-        <!-- <h1><%= welcomeMessage %></h1>
-        <p>This is the home page.</p>
-        <form action="/register" method="POST">
-            <label for="name">Name:</label>
-            <input type="text" id="name" name="name" required>
-            <br>
-            <label for="email">Email:</label>
-            <input type="email" id="email" name="email" required>
-            <br>
-            <label for="password">Password:</label>
-            <input type="password" id="password" name="password" required>
-            <br>
-            <button type="submit">Register</button>
-        </form> -->
-        <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TraceBack AI - Lost Today, Found Tomorrow</title>
 
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css">
   
 </head>
@@ -52,14 +39,22 @@
       </nav>
 
       <div class="nav-actions">
-        <button class="search-btn">⌕</button>
-        <button class="login">Login</button>
-        <a href="/register"><button class="signup">Sign Up</button></a>
+        <a class="search-btn" href="#search" aria-label="Search items">⌕</a>
+        <% if (currentUser) { %>
+          <a class="login" href="/dashboard">Dashboard</a>
+          <form action="/logout" method="post">
+            <button class="signup" type="submit">Log out</button>
+          </form>
+        <% } else { %>
+          <a class="login" href="/login">Login</a>
+          <a class="signup" href="/register">Sign Up</a>
+        <% } %>
       </div>
 
     </div>
   </header>
 
+  <main>
 
   <!-- ================= HERO ================= -->
 
@@ -119,22 +114,26 @@
           🎒
         </div>
 
-        <h4>Possible Match Found!</h4>
+        <h4><%= showcaseMatch ? 'Recent AI Match Found!' : 'AI Matching Engine' %></h4>
 
         <p>
-          Your lost item matches with a found item.
+          <% if (showcaseMatch && showcaseMatch.lostItem) { %>
+            Matched <strong><%= showcaseMatch.lostItem.itemName %></strong> (<%= showcaseMatch.lostItem.location %>).
+          <% } else { %>
+            Compare text, category, color, brand, location, date &amp; photos.
+          <% } %>
         </p>
 
         <div class="confidence">
-          92%
+          <%= showcaseMatch ? Math.round(showcaseMatch.similarityScore) + '%' : 'AI' %>
         </div>
 
         <div class="confidence-label">
-          Match Confidence
+          <%= showcaseMatch ? 'Weighted Similarity' : 'TF-IDF + CV Engine' %>
         </div>
 
-        <a href="#search" class="view-details">
-          View Details →
+        <a href="<%= currentUser ? '/dashboard#possible-matches' : '#search' %>" class="view-details">
+          <%= currentUser ? 'View Matches →' : 'Browse Reports →' %>
         </a>
 
       </div>
@@ -145,6 +144,205 @@
 
     </div>
 
+  </section>
+
+  <section class="items-section" id="report">
+    <div class="container">
+      <div class="items-heading">
+        <p class="section-label">Help reunite items with their owners</p>
+        <h2 class="section-title">Report a lost or found item</h2>
+        <p class="section-subtitle">Reports are saved securely. Only signed-in users can submit a report.</p>
+      </div>
+
+      <% if (reportNotice) { %>
+        <p class="report-notice <%= reportNotice.type %>" role="status"><%= reportNotice.message %></p>
+      <% } %>
+
+      <% if (currentUser) { %>
+        <form id="report-item-form" class="item-form" action="/items" method="post" enctype="multipart/form-data">
+          <div class="item-form-grid">
+            <div class="item-field">
+              <label for="item-type">Report type</label>
+              <select id="item-type" name="type" required>
+                <option value="">Choose lost or found</option>
+                <option value="lost">I lost this item</option>
+                <option value="found">I found this item</option>
+              </select>
+            </div>
+            <div class="item-field">
+              <label for="item-name">Item name</label>
+              <input id="item-name" name="itemName" type="text" maxlength="120" placeholder="e.g. Black backpack" required>
+            </div>
+            <div class="item-field">
+              <label for="item-category">Category</label>
+              <input id="item-category" name="category" type="text" maxlength="60" placeholder="e.g. Bags, electronics" required>
+            </div>
+            <div class="item-field">
+              <label for="item-brand">Brand</label>
+              <input id="item-brand" name="brand" type="text" maxlength="60" placeholder="e.g. Apple, Samsonite">
+            </div>
+            <div class="item-field">
+              <label for="item-color">Color</label>
+              <input id="item-color" name="color" type="text" maxlength="60" placeholder="e.g. Black">
+            </div>
+            <div class="item-field">
+              <label for="item-location">Location</label>
+              <input id="item-location" name="location" type="text" maxlength="120" placeholder="Where was it lost or found?" required>
+            </div>
+            <div class="item-field">
+              <label for="item-date">Date lost or found</label>
+              <input id="item-date" name="eventDate" type="date" required>
+            </div>
+            <div class="item-field">
+              <label for="item-keywords">Keywords (optional)</label>
+              <input id="item-keywords" name="keywords" type="text" maxlength="300" placeholder="e.g. laptop sleeve, silver zipper">
+            </div>
+            <div class="item-field item-field-wide">
+              <label for="item-description">Description</label>
+              <textarea id="item-description" name="description" rows="4" maxlength="1000" placeholder="Add identifying details (avoid posting private information)." required></textarea>
+            </div>
+            <div class="item-field item-field-wide">
+              <label for="item-additional-details">Additional identifying details (optional)</label>
+              <textarea id="item-additional-details" name="additionalDetails" rows="2" maxlength="1000" placeholder="Scratches, stickers, unique markings, keychain, etc."></textarea>
+            </div>
+            <div class="item-field">
+              <label for="item-latitude">Latitude (optional, for GPS matching)</label>
+              <input id="item-latitude" name="latitude" type="number" step="any" min="-90" max="90" placeholder="e.g. 28.6139">
+            </div>
+            <div class="item-field">
+              <label for="item-longitude">Longitude (optional, for GPS matching)</label>
+              <input id="item-longitude" name="longitude" type="number" step="any" min="-180" max="180" placeholder="e.g. 77.2090">
+            </div>
+            <div class="item-field item-field-wide">
+              <label for="item-image">Item photo (optional, JPEG/PNG/WebP up to 5 MB)</label>
+              <input id="item-image" name="image" type="file" accept="image/jpeg,image/png,image/webp">
+              <p id="item-image-error" style="display:none;color:#b91c1c;margin-top:8px;font-size:13px;"></p>
+              <img id="item-image-preview" alt="Selected item preview" style="display:none;width:140px;height:140px;margin-top:12px;border-radius:12px;object-fit:cover;">
+            </div>
+          </div>
+          <button class="item-submit" type="submit">Submit item report</button>
+        </form>
+      <% } else { %>
+        <div class="report-login">
+          <p>Log in or create an account to submit an item report.</p>
+          <a class="item-submit" href="/login">Log in to report an item</a>
+        </div>
+      <% } %>
+    </div>
+  </section>
+
+  <section class="items-section search-section" id="search">
+    <div class="container">
+      <div class="items-heading">
+        <p class="section-label">Search reported items</p>
+        <h2 class="section-title">Find a lost or found item</h2>
+        <p class="section-subtitle">Filter reports by name, category, item type, date, and location.</p>
+      </div>
+
+      <form class="item-form search-form" action="/#search" method="get">
+        <div class="item-form-grid">
+          <div class="item-field">
+            <label for="search-keyword">Item name or keyword</label>
+            <input id="search-keyword" name="keyword" type="search" maxlength="120" value="<%= search.keyword %>" placeholder="e.g. backpack">
+          </div>
+          <div class="item-field">
+            <label for="search-category">Category</label>
+            <input id="search-category" name="category" type="search" maxlength="60" value="<%= search.category %>" placeholder="e.g. electronics">
+          </div>
+          <div class="item-field">
+            <label for="search-type">Lost or found</label>
+            <select id="search-type" name="type">
+              <option value="">All reports</option>
+              <option value="lost" <%= search.type === 'lost' ? 'selected' : '' %>>Lost</option>
+              <option value="found" <%= search.type === 'found' ? 'selected' : '' %>>Found</option>
+            </select>
+          </div>
+          <div class="item-field">
+            <label for="search-status">Status</label>
+            <select id="search-status" name="status">
+              <option value="">All statuses</option>
+              <option value="active" <%= search.status === 'active' ? 'selected' : '' %>>Active</option>
+              <option value="matched" <%= search.status === 'matched' ? 'selected' : '' %>>Matched</option>
+              <option value="unmatched" <%= search.status === 'unmatched' ? 'selected' : '' %>>Unmatched</option>
+              <option value="claimed" <%= search.status === 'claimed' ? 'selected' : '' %>>Claim approved</option>
+              <option value="returned" <%= search.status === 'returned' ? 'selected' : '' %>>Returned</option>
+            </select>
+          </div>
+          <div class="item-field">
+            <label for="search-location">Location</label>
+            <input id="search-location" name="location" type="search" maxlength="120" value="<%= search.location %>" placeholder="e.g. Central Park">
+          </div>
+          <div class="item-field">
+            <label for="search-from">From date</label>
+            <input id="search-from" name="from" type="date" value="<%= search.from %>">
+          </div>
+          <div class="item-field">
+            <label for="search-to">To date</label>
+            <input id="search-to" name="to" type="date" value="<%= search.to %>">
+          </div>
+        </div>
+        <div class="search-actions">
+          <button class="item-submit" type="submit">Search items</button>
+          <a class="clear-search" href="/#search">Clear filters</a>
+        </div>
+      </form>
+
+      <% const paging = (typeof pagination !== 'undefined' && pagination) ? pagination : { page: 1, limit: 12, totalCount: items.length, totalPages: 1 }; %>
+      <div class="results-heading" aria-live="polite">
+        <h3><%= hasSearch ? 'Search results' : 'Recent reports' %></h3>
+        <span><%= paging.totalCount %> item<%= paging.totalCount === 1 ? '' : 's' %><% if (paging.totalPages > 1) { %> · Page <%= paging.page %> of <%= paging.totalPages %><% } %></span>
+      </div>
+      <% if (items.length) { %>
+        <% const returnedStatuses = ['recovered', 'resolved', 'returned']; const approvedStatuses = ['claim_approved', 'claimed']; %>
+        <div class="item-results">
+          <% items.forEach((item) => { const isReturned = returnedStatuses.includes(item.status); const isApproved = approvedStatuses.includes(item.status); %>
+            <article class="item-result">
+              <div class="result-topline">
+                <span class="item-badge <%= item.type %>">
+                  <%= item.type === 'lost' ? 'Lost item' : 'Found item' %><%= isReturned ? ' · Returned' : (isApproved ? ' · Claim approved' : '') %>
+                </span>
+                <time datetime="<%= new Date(item.eventDate).toISOString() %>"><%= new Date(item.eventDate).toLocaleDateString('en', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' }) %></time>
+              </div>
+              <% if (item.imageUrl) { %>
+                <img src="<%= item.imageUrl %>" alt="<%= item.itemName %>" style="width:100%;height:160px;object-fit:cover;border-radius:10px;margin:10px 0;">
+              <% } %>
+              <h4><%= item.itemName %></h4>
+              <p class="result-category"><%= item.category %> · <%= item.location %><% if (item.color) { %> · <%= item.color %><% } %><% if (item.brand) { %> · <%= item.brand %><% } %></p>
+              <p class="result-description"><%= item.description %></p>
+              <div style="margin-top:12px;">
+                <a class="view-details" href="/items/<%= item._id %>">View details →</a>
+              </div>
+            </article>
+          <% }) %>
+        </div>
+        <% if (paging.totalPages > 1) {
+          const qsFor = (p) => {
+            const params = new URLSearchParams();
+            if (search.keyword) params.set('keyword', search.keyword);
+            if (search.category) params.set('category', search.category);
+            if (search.location) params.set('location', search.location);
+            if (search.type) params.set('type', search.type);
+            if (search.status) params.set('status', search.status);
+            if (search.from) params.set('from', search.from);
+            if (search.to) params.set('to', search.to);
+            params.set('page', String(p));
+            return `/?${params.toString()}#search`;
+          };
+        %>
+          <nav aria-label="Search results pagination" style="display:flex;justify-content:center;align-items:center;gap:12px;margin-top:24px;">
+            <% if (paging.page > 1) { %>
+              <a class="clear-search" href="<%= qsFor(paging.page - 1) %>">← Previous</a>
+            <% } %>
+            <span style="font-size:14px;color:#5c728d;">Page <%= paging.page %> of <%= paging.totalPages %></span>
+            <% if (paging.page < paging.totalPages) { %>
+              <a class="clear-search" href="<%= qsFor(paging.page + 1) %>">Next →</a>
+            <% } %>
+          </nav>
+        <% } %>
+      <% } else { %>
+        <p class="empty-results"><%= hasSearch ? 'No reports match those search filters. Try changing your keywords or dates.' : 'No item reports yet. Sign in to submit the first report.' %></p>
+      <% } %>
+    </div>
   </section>
 
 
@@ -289,7 +487,7 @@
     <div class="metric">
       <div class="metric-icon">◇</div>
       <div>
-        <strong>1,250+</strong>
+        <strong><%= impact ? impact.totalItems : 0 %></strong>
         <span>Total Items Reported</span>
       </div>
     </div>
@@ -297,7 +495,7 @@
     <div class="metric">
       <div class="metric-icon">⌕</div>
       <div>
-        <strong>980+</strong>
+        <strong><%= impact ? impact.totalMatches : 0 %></strong>
         <span>Items Matched</span>
       </div>
     </div>
@@ -305,7 +503,7 @@
     <div class="metric">
       <div class="metric-icon">✓</div>
       <div>
-        <strong>720+</strong>
+        <strong><%= impact ? impact.returnedItems : 0 %></strong>
         <span>Items Returned</span>
       </div>
     </div>
@@ -313,8 +511,8 @@
     <div class="metric">
       <div class="metric-icon">♧</div>
       <div>
-        <strong>95%</strong>
-        <span>Success Rate</span>
+        <strong><%= impact ? impact.successRate : 0 %>%</strong>
+        <span>Recovery Rate</span>
       </div>
     </div>
 
@@ -322,6 +520,8 @@
 
 
   <!-- ================= FOOTER ================= -->
+
+  </main>
 
   <footer id="contact">
 
@@ -349,17 +549,16 @@
         </div>
 
         <div class="social">
-          <span>f</span>
-          <span>♥</span>
-          <span>in</span>
-          <span>◎</span>
+          <a href="/about" aria-label="About TraceBack AI">About</a>
+          <a href="/terms" aria-label="Terms">Terms</a>
+          <a href="/privacy" aria-label="Privacy">Privacy</a>
         </div>
 
       </div>
 
       <div class="footer-bottom">
         <span>
-          © 2025 TraceBack AI. All rights reserved.
+          © 2026 TraceBack AI. All rights reserved.
         </span>
 
         <span>
@@ -372,7 +571,5 @@
   </footer>
 
 </body>
+<script src="/js/main.js"></script>
 </html>
-
-    </main>
-<%- include('partials/footer') %>

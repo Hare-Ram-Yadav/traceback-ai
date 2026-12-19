@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Account Settings | TraceBack AI</title>
+  <style>
+    :root { --bg:#f4f7fb; --card:#fff; --text:#172033; --muted:#6b7280; --primary:#2563eb; --border:#e4e9f2; --danger:#dc2626; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Arial,Helvetica,sans-serif; background:var(--bg); color:var(--text); }
+    .settings { width:min(980px, calc(100% - 32px)); margin:32px auto; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
+    .back-link { color:var(--primary); text-decoration:none; font-weight:700; }
+    h1 { margin:0; }
+    h2 { font-size:18px; margin:0 0 16px; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:22px; margin-bottom:16px; box-shadow:0 4px 16px rgba(30,41,59,.04); }
+    label { display:block; font-weight:600; font-size:14px; margin:12px 0 6px; }
+    input, textarea, select { width:100%; border:1px solid #ccd4e1; border-radius:8px; padding:11px 12px; font:inherit; color:var(--text); background:#fff; }
+    input:focus, textarea:focus, select:focus { outline:2px solid rgba(37,99,235,.15); border-color:var(--primary); }
+    textarea { min-height:90px; resize:vertical; }
+    .switch-row { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:12px 0; border-bottom:1px solid var(--border); }
+    .switch-row:last-child { border-bottom:0; }
+    .switch-row p { margin:4px 0 0; color:var(--muted); font-size:13px; }
+    .switch { position:relative; width:44px; height:24px; flex:none; }
+    .switch input { opacity:0; width:0; height:0; }
+    .slider { position:absolute; inset:0; cursor:pointer; background:#cbd5e1; border-radius:24px; transition:.2s; }
+    .slider:before { content:""; position:absolute; height:18px; width:18px; left:3px; bottom:3px; background:#fff; border-radius:50%; transition:.2s; }
+    .switch input:checked + .slider { background:var(--primary); }
+    .switch input:checked + .slider:before { transform:translateX(20px); }
+    .actions { display:flex; justify-content:flex-end; gap:10px; }
+    button { border:0; border-radius:8px; padding:11px 16px; font-weight:700; cursor:pointer; }
+    .primary { background:var(--primary); color:#fff; }
+    .secondary { background:#eef2f7; color:var(--text); }
+    .danger { background:#fff; color:var(--danger); border:1px solid #fecaca; }
+    .message { display:none; border-radius:8px; padding:12px; margin-bottom:16px; background:#ecfdf5; color:#166534; }
+    .error-msg { border-radius:8px; padding:12px; margin-bottom:16px; background:#fef2f2; color:#991b1b; }
+    @media (max-width:700px) { .grid { grid-template-columns:1fr; } .settings { width:min(100% - 20px, 980px); margin:20px auto; } }
+  </style>
+</head>
+<body>
+  <main class="settings">
+    <div class="topbar">
+      <h1>Settings</h1>
+      <a class="back-link" href="/dashboard">← Back to Dashboard</a>
+    </div>
+    <div id="saveMessage" class="message" role="status">Your settings have been saved.</div>
+    <% if (typeof settingsError !== 'undefined' && settingsError) { %>
+      <div class="error-msg" role="alert"><%= settingsError %></div>
+    <% } %>
+
+    <form id="profileForm" action="/user/settings" method="POST">
+      <section class="card">
+        <h2>Profile</h2>
+        <div class="grid">
+          <div>
+            <label for="name">Display name</label>
+            <input id="name" name="name" type="text" maxlength="80" autocomplete="name" value="<%= typeof user !== 'undefined' && user.name ? user.name : '' %>" required>
+          </div>
+          <div>
+            <label for="email">Email address</label>
+            <input id="email" name="email" type="email" autocomplete="email" value="<%= typeof user !== 'undefined' && user.email ? user.email : '' %>" required>
+          </div>
+        </div>
+        <div class="grid">
+          <div>
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" maxlength="30" pattern="[A-Za-z0-9_.-]+" title="Use letters, numbers, underscores, dots or hyphen" value="<%= typeof user !== 'undefined' && user.username ? user.username : '' %>">
+          </div>
+          <div>
+            <label for="phone">Phone number (optional)</label>
+            <input id="phone" name="phone" type="tel" maxlength="30" autocomplete="tel" value="<%= typeof user !== 'undefined' && user.phone ? user.phone : '' %>">
+          </div>
+        </div>
+        <label for="bio">Bio</label>
+        <textarea id="bio" name="bio" maxlength="300" placeholder="Tell others a little about yourself"><%= typeof user !== 'undefined' && user.bio ? user.bio : '' %></textarea>
+      </section>
+
+      <section class="card">
+        <h2>Preferences</h2>
+        <div class="grid">
+          <div>
+            <label for="language">Language</label>
+            <select id="language" name="language">
+              <option value="en" <%= typeof user !== 'undefined' && user.language === 'en' ? 'selected' : '' %>>English</option>
+              <option value="fr" <%= typeof user !== 'undefined' && user.language === 'fr' ? 'selected' : '' %>>French</option>
+              <option value="es" <%= typeof user !== 'undefined' && user.language === 'es' ? 'selected' : '' %>>Spanish</option>
+            </select>
+          </div>
+          <div>
+            <label for="timezone">Timezone</label>
+            <select id="timezone" name="timezone">
+              <% const selectedTimezone = typeof user !== 'undefined' && user.timezone ? user.timezone : 'UTC'; %>
+              <option value="UTC" <%= selectedTimezone === 'UTC' ? 'selected' : '' %>>UTC</option>
+              <option value="America/New_York" <%= selectedTimezone === 'America/New_York' ? 'selected' : '' %>>Eastern Time</option>
+              <option value="Europe/London" <%= selectedTimezone === 'Europe/London' ? 'selected' : '' %>>London</option>
+              <option value="Asia/Dubai" <%= selectedTimezone === 'Asia/Dubai' ? 'selected' : '' %>>Dubai</option>
+              <option value="Asia/Kolkata" <%= selectedTimezone === 'Asia/Kolkata' ? 'selected' : '' %>>India</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Notifications</h2>
+        <div class="switch-row">
+          <div><strong>Email notifications</strong><p>Receive account and activity updates by email.</p></div>
+          <label class="switch" aria-label="Email notifications"><input type="checkbox" name="emailNotifications" <%= typeof user === 'undefined' || user.emailNotifications !== false ? 'checked' : '' %>><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div><strong>Security alerts</strong><p>Notify me about new sign-ins and important account changes.</p></div>
+          <label class="switch" aria-label="Security alerts"><input type="checkbox" name="securityAlerts" <%= typeof user === 'undefined' || user.securityAlerts !== false ? 'checked' : '' %>><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div><strong>Product updates</strong><p>Receive occasional news and feature announcements.</p></div>
+          <label class="switch" aria-label="Product updates"><input type="checkbox" name="productUpdates" <%= typeof user !== 'undefined' && user.productUpdates ? 'checked' : '' %>><span class="slider"></span></label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Password</h2>
+        <div class="grid">
+          <div><label for="currentPassword">Current password</label><input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password"></div>
+          <div><label for="newPassword">New password</label><input id="newPassword" name="newPassword" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></div>
+        </div>
+      </section>
+
+      <div class="actions">
+        <button class="danger" type="button" id="deleteAccount">Delete account</button>
+        <button class="secondary" type="reset">Cancel</button>
+        <button class="primary" type="submit">Save changes</button>
+      </div>
+    </form>
+  </main>
+
+  <script src="/js/settings.js"></script>
+</body>
+</html>

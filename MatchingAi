@@ -1,0 +1,644 @@
+"""
+TraceBack AI - intelligent lost/found item matching engine.
+
+Combines NLP vector similarity (TF-IDF word + character n-grams with domain
+synonym normalization), perceptual color-space matching, hierarchical category
+normalization, brand matching, location proximity (Haversine or token overlap),
+temporal date proximity, and computer-vision image similarity (perceptual dHash
++ CV feature embeddings).
+
+All scores represent weighted similarity (0-100), NOT calibrated probabilities.
+Status flow: REPORTED -> MATCHED -> CLAIMED -> RETURNED
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from difflib import SequenceMatcher
+import math
+import re
+from typing import Iterable, Mapping, Optional, Sequence
+
+try:
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    import numpy as np
+    HAS_SKLEARN = True
+except Exception:
+    HAS_SKLEARN = False
+
+
+class MatchResult:
+    """A match candidate and its explainable similarity breakdown."""
+
+    def __init__(self, report_id: object, confidence: float, scores: Mapping[str, float], reasons: Sequence[str]):
+        self.report_id = report_id
+        self.confidence = confidence
+        self.scores = dict(scores)
+        self.reasons = list(reasons)
+
+    @staticmethod
+    def match_band(score_pct: float) -> str:
+        if score_pct >= 85:
+            return "Very Strong Match"
+        if score_pct >= 70:
+            return "Strong Match"
+        if score_pct >= 50:
+            return "Possible Match"
+        return "Low Similarity"
+
+    def as_dict(self) -> dict:
+        score_pct = round(self.confidence * 100, 1)
+        return {
+            "report_id": self.report_id,
+            "similarity_score": score_pct,
+            "confidence": score_pct,
+            "match_percentage": score_pct,
+            "match_band": self.match_band(score_pct),
+            "calibrated_probability": None,
+            "score_type": "weighted_similarity",
+            "scores": {key: round(value * 100, 1) for key, value in self.scores.items()},
+            "reasons": self.reasons,
+        }
+
+    def __repr__(self) -> str:
+        return f"MatchResult(report_id={self.report_id!r}, confidence={self.confidence:.3f})"
+
+
+class TraceBackMatcher:
+    """Explainable ML/NLP + CV matcher for lost-and-found reports."""
+
+    CATEGORY_ALIASES = {
+        "phone": {"phone", "phones", "mobile", "mobiles", "smartphone", "smartphones", "cellphone", "iphone", "android", "handset"},
+        "keys": {"key", "keys", "keychain", "keychains", "keyring", "fob"},
+        "bag": {"bag", "bags", "backpack", "backpacks", "rucksack", "purse", "purses", "handbag", "tote", "suitcase", "luggage", "satchel", "duffel", "knapsack"},
+        "wallet": {"wallet", "wallets", "pouch", "cardholder", "billfold", "clutch"},
+        "electronics": {"electronics", "electronic", "device", "devices", "gadget", "gadgets", "laptop", "laptops", "macbook", "notebook", "tablet", "ipad", "headphone", "headphones", "earbuds", "airpods", "charger", "powerbank", "camera", "smartwatch"},
+        "document": {"document", "documents", "id", "passport", "license", "certificate", "card", "cards", "paper", "papers", "notebook", "book", "books"},
+        "accessories": {"accessory", "accessories", "watch", "watches", "glasses", "sunglasses", "eyeglasses", "jewelry", "ring", "necklace", "bracelet", "umbrella"},
+        "clothing": {"clothing", "clothes", "jacket", "coat", "hoodie", "sweater", "shirt", "hat", "cap", "scarf", "gloves", "shoe", "shoes", "footwear", "sneakers"},
+    }
+
+    RELATED_CATEGORIES = {
+        ("phone", "electronics"),
+        ("electronics", "phone"),
+        ("wallet", "bag"),
+        ("bag", "wallet"),
+        ("accessories", "clothing"),
+        ("clothing", "accessories"),
+    }
+
+    TEXT_SYNONYMS = {
+        "rucksack": "backpack",
+        "knapsack": "backpack",
+        "bagpack": "backpack",
+        "daypack": "backpack",
+        "cellphone": "phone",
+        "smartphone": "phone",
+        "mobile": "phone",
+        "handset": "phone",
+        "earphones": "earbuds",
+        "airpod": "earbuds",
+        "airpods": "earbuds",
+        "macbook": "laptop",
+        "notebook": "laptop",
+        "billfold": "wallet",
+        "cardholder": "wallet",
+        "grey": "gray",
+        "zip": "zipper",
+        "compartment": "pocket",
+        "sleeve": "pocket",
+        "scratched": "scratch",
+        "cracked": "crack",
+        "broken": "damage",
+        "damaged": "damage",
+    }
+
+    BRAND_ALIASES = {
+        "the north face": "northface",
+        "north face": "northface",
+        "tnf": "northface",
+        "hewlett packard": "hp",
+        "louis vuitton": "lv",
+        "michael kors": "mk",
+        "ralph lauren": "polo",
+        "under armour": "underarmour",
+        "ray ban": "rayban",
+        "jansport": "jansport",
+        "samsonite": "samsonite",
+    }
+
+    COLOR_RGB = {
+        "black": (18, 18, 20),
+        "charcoal": (54, 58, 64),
+        "gray": (130, 134, 140),
+        "grey": (130, 134, 140),
+        "silver": (192, 196, 202),
+        "white": (245, 245, 245),
+        "cream": (240, 234, 214),
+        "beige": (218, 203, 174),
+        "tan": (200, 170, 130),
+        "brown": (125, 78, 45),
+        "khaki": (175, 160, 115),
+        "red": (210, 40, 40),
+        "crimson": (175, 25, 45),
+        "maroon": (120, 20, 32),
+        "burgundy": (125, 25, 48),
+        "pink": (235, 135, 165),
+        "rose": (215, 105, 135),
+        "orange": (235, 125, 35),
+        "yellow": (235, 205, 45),
+        "gold": (210, 175, 55),
+        "green": (45, 155, 70),
+        "olive": (105, 118, 55),
+        "teal": (25, 145, 145),
+        "cyan": (45, 190, 215),
+        "blue": (40, 105, 215),
+        "navy": (22, 45, 105),
+        "indigo": (65, 55, 165),
+        "purple": (135, 55, 175),
+        "violet": (150, 80, 195),
+        "magenta": (200, 45, 150),
+    }
+
+    COLOR_MODIFIERS = {"dark", "light", "bright", "matte", "metallic", "deep", "pale", "pastel", "neon"}
+
+    COLOR_FAMILIES = {
+        "navy": "blue", "blue": "blue", "cyan": "blue", "teal": "blue", "indigo": "blue",
+        "gray": "gray", "grey": "gray", "silver": "gray", "charcoal": "gray",
+        "red": "red", "crimson": "red", "maroon": "red", "burgundy": "red",
+        "pink": "pink", "rose": "pink", "magenta": "pink",
+        "brown": "brown", "tan": "brown", "beige": "brown", "khaki": "brown",
+        "white": "white", "cream": "white",
+        "yellow": "yellow", "gold": "yellow",
+        "purple": "purple", "violet": "purple",
+        "green": "green", "olive": "green",
+        "black": "black", "orange": "orange",
+    }
+
+    STOP_WORDS = {
+        "a", "an", "and", "at", "by", "for", "from", "has", "have", "in",
+        "is", "it", "my", "of", "on", "or", "the", "this", "to", "was", "with",
+    }
+
+    LOCATION_STOP_WORDS = {"at", "in", "on", "near", "by", "the", "of", "around", "area", "building", "floor", "room"}
+
+    WEIGHTS = {
+        "text": 0.25,
+        "category": 0.15,
+        "color": 0.10,
+        "brand": 0.10,
+        "location": 0.15,
+        "date": 0.05,
+        "image": 0.20,
+    }
+
+    def __init__(
+        self,
+        weights: Optional[Mapping[str, float]] = None,
+        threshold: float = 0.55,
+        date_window_days: int = 14,
+    ):
+        self.weights = dict(self.WEIGHTS)
+        if weights:
+            self.weights.update(weights)
+        total = sum(self.weights.values())
+        if total <= 0:
+            raise ValueError("Weights must have a positive sum")
+        self.weights = {key: value / total for key, value in self.weights.items()}
+        self.threshold = min(1.0, max(0.0, threshold))
+        self.date_window_days = max(1, date_window_days)
+
+    @staticmethod
+    def _text(value: object) -> str:
+        if value is None:
+            return ""
+        return re.sub(r"[^a-z0-9]+", " ", str(value).lower()).strip()
+
+    def _normalize_text_for_nlp(self, value: object) -> str:
+        raw = self._text(value)
+        if not raw:
+            return ""
+        normalized = []
+        for token in raw.split():
+            if token in self.STOP_WORDS or len(token) <= 1:
+                continue
+            token = self.TEXT_SYNONYMS.get(token, token)
+            if len(token) > 4 and token.endswith("s") and not token.endswith("ss"):
+                singular = token[:-1]
+                token = self.TEXT_SYNONYMS.get(singular, singular)
+            normalized.append(token)
+        return " ".join(normalized)
+
+    def _canonical_category(self, value: object) -> str:
+        category = self._text(value)
+        if not category:
+            return ""
+        category_words = set(category.split())
+        for canonical, aliases in self.CATEGORY_ALIASES.items():
+            if category in aliases or category_words & aliases or canonical == category:
+                return canonical
+        return category
+
+    def _category_score(self, lost_cat: str, found_cat: str) -> float:
+        if not lost_cat or not found_cat:
+            return 0.0
+        if lost_cat == found_cat:
+            return 1.0
+        if (lost_cat, found_cat) in self.RELATED_CATEGORIES:
+            return 0.65
+        return 0.0
+
+    def _tokens(self, value: object) -> set:
+        return set(self._normalize_text_for_nlp(value).split())
+
+    def _similarity(self, left: object, right: object) -> float:
+        left_text = self._text(left)
+        right_text = self._text(right)
+        if not left_text or not right_text:
+            return 0.0
+        if left_text == right_text:
+            return 1.0
+
+        left_tokens = self._tokens(left_text) or set(left_text.split())
+        right_tokens = self._tokens(right_text) or set(right_text.split())
+        jaccard = (len(left_tokens & right_tokens) / len(left_tokens | right_tokens)) if (left_tokens & right_tokens) else 0.0
+        sequence = SequenceMatcher(None, left_text, right_text).ratio()
+        return max(jaccard, sequence)
+
+    def _build_text_doc(self, report: Mapping) -> str:
+        # Include additional identifying details in the text representation.
+        name = str(report.get("item_name", "") or "")
+        parts = [
+            name,
+            name,
+            str(report.get("brand", "") or ""),
+            str(report.get("color", "") or ""),
+            str(report.get("description", "") or ""),
+            str(report.get("additional_details", "") or report.get("additionalDetails", "") or ""),
+            str(report.get("keywords", "") or ""),
+        ]
+        return self._normalize_text_for_nlp(" ".join(parts))
+
+    def _compute_corpus_text_matrix(self, lost_list: Sequence[Mapping], found_list: Sequence[Mapping]):
+        if not HAS_SKLEARN or not lost_list or not found_list:
+            return None
+        lost_docs = [self._build_text_doc(item) for item in lost_list]
+        found_docs = [self._build_text_doc(item) for item in found_list]
+        corpus = lost_docs + found_docs
+        if not any(corpus):
+            return None
+        try:
+            word_vec = TfidfVectorizer(ngram_range=(1, 2), min_df=1, sublinear_tf=True)
+            word_mat = word_vec.fit_transform(corpus)
+            char_vec = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), min_df=1, sublinear_tf=True)
+            char_mat = char_vec.fit_transform(corpus)
+            n_lost = len(lost_docs)
+            w_sim = (word_mat[:n_lost] @ word_mat[n_lost:].T).toarray()
+            c_sim = (char_mat[:n_lost] @ char_mat[n_lost:].T).toarray()
+            return 0.72 * w_sim + 0.28 * c_sim
+        except Exception:
+            return None
+
+    def _text_pair_score(self, lost: Mapping, found: Mapping, tfidf_score: Optional[float] = None) -> float:
+        lost_doc = self._build_text_doc(lost)
+        found_doc = self._build_text_doc(found)
+        if not lost_doc or not found_doc:
+            return 0.0
+        if lost_doc == found_doc:
+            return 1.0
+
+        left_tokens = set(lost_doc.split())
+        right_tokens = set(found_doc.split())
+        jaccard = (len(left_tokens & right_tokens) / len(left_tokens | right_tokens)) if (left_tokens & right_tokens) else 0.0
+        name_sim = self._similarity(lost.get("item_name"), found.get("item_name"))
+
+        if tfidf_score is None and HAS_SKLEARN:
+            mat = self._compute_corpus_text_matrix([lost], [found])
+            if mat is not None:
+                tfidf_score = float(mat[0, 0])
+
+        if tfidf_score is not None:
+            return min(1.0, max(0.0, 0.70 * float(tfidf_score) + 0.20 * jaccard + 0.10 * name_sim))
+        seq = SequenceMatcher(None, lost_doc, found_doc).ratio()
+        return min(1.0, max(jaccard, 0.6 * seq + 0.4 * name_sim))
+
+    def _parse_color_rgb(self, value: object) -> Optional[tuple[float, float, float]]:
+        text = self._text(value)
+        if not text:
+            return None
+        tokens = text.split()
+        modifiers = [t for t in tokens if t in self.COLOR_MODIFIERS]
+        base_colors = [self.COLOR_RGB[t] for t in tokens if t in self.COLOR_RGB]
+        if not base_colors:
+            return None
+        r = sum(c[0] for c in base_colors) / len(base_colors)
+        g = sum(c[1] for c in base_colors) / len(base_colors)
+        b = sum(c[2] for c in base_colors) / len(base_colors)
+        if "dark" in modifiers or "deep" in modifiers:
+            r, g, b = r * 0.6, g * 0.6, b * 0.6
+        elif "light" in modifiers or "pale" in modifiers or "pastel" in modifiers:
+            r, g, b = r + (255 - r) * 0.35, g + (255 - g) * 0.35, b + (255 - b) * 0.35
+        return (r, g, b)
+
+    def _color_score(self, lost_color: object, found_color: object) -> float:
+        left = self._text(lost_color)
+        right = self._text(found_color)
+        if not left or not right:
+            return 0.0
+        if left == right:
+            return 1.0
+        left_rgb = self._parse_color_rgb(left)
+        right_rgb = self._parse_color_rgb(right)
+        if left_rgb and right_rgb:
+            max_dist = math.sqrt(255.0 ** 2 * 3.0)
+            dist = math.sqrt(sum((a - b) ** 2 for a, b in zip(left_rgb, right_rgb)))
+            norm_dist = dist / max_dist
+            if norm_dist <= 0.10:
+                return round(1.0 - norm_dist * 1.2, 4)
+            left_fam = {self.COLOR_FAMILIES[t] for t in left.split() if t in self.COLOR_FAMILIES}
+            right_fam = {self.COLOR_FAMILIES[t] for t in right.split() if t in self.COLOR_FAMILIES}
+            if left_fam and right_fam and (left_fam & right_fam):
+                return 0.85
+            if norm_dist <= 0.25:
+                return round(max(0.0, 0.85 - (norm_dist - 0.10) * 4.5), 4)
+            return 0.0
+        return 1.0 if left in right or right in left else 0.0
+
+    def _brand_score(self, lost_brand: object, found_brand: object) -> float:
+        left = self._text(lost_brand)
+        right = self._text(found_brand)
+        if not left or not right:
+            return 0.0
+        left_norm = self.BRAND_ALIASES.get(left, left.replace(" ", ""))
+        right_norm = self.BRAND_ALIASES.get(right, right.replace(" ", ""))
+        if left_norm == right_norm:
+            return 1.0
+        ratio = SequenceMatcher(None, left_norm, right_norm).ratio()
+        return ratio if ratio >= 0.80 else 0.0
+
+    def _parse_date(self, value: object) -> Optional[datetime]:
+        if isinstance(value, datetime):
+            return value.replace(tzinfo=None)
+        if isinstance(value, date):
+            return datetime.combine(value, datetime.min.time())
+        if not value:
+            return None
+        try:
+            iso_value = str(value).strip()
+            if iso_value.endswith("Z"):
+                iso_value = iso_value[:-1] + "+00:00"
+            return datetime.fromisoformat(iso_value).replace(tzinfo=None)
+        except (TypeError, ValueError):
+            pass
+        for fmt in ("%Y-%m-%d", "%Y/%m/%d", "%d-%m-%Y", "%d/%m/%Y", "%Y-%m-%dT%H:%M:%S"):
+            try:
+                return datetime.strptime(str(value)[:19], fmt)
+            except (TypeError, ValueError):
+                continue
+        return None
+
+    def _date_score(self, lost: Mapping, found: Mapping) -> float:
+        lost_date = self._parse_date(lost.get("date") or lost.get("lost_date") or lost.get("reported_at"))
+        found_date = self._parse_date(found.get("date") or found.get("found_date") or found.get("reported_at"))
+        if not lost_date or not found_date:
+            return 0.0
+        signed_days = (found_date - lost_date).days
+        if signed_days == 0:
+            return 1.0
+        if signed_days > 0:
+            if signed_days >= self.date_window_days:
+                return 0.0
+            return 1.0 - (signed_days / self.date_window_days)
+        # Found slightly before reported lost date: allow small typo window (up to 3 days)
+        days_before = abs(signed_days)
+        if days_before == 1:
+            return 0.85
+        if days_before <= 3:
+            return 0.50
+        return 0.0
+
+    def _location_score(self, lost: Mapping, found: Mapping) -> float:
+        lost_location = lost.get("location") or lost.get("lost_location") or {}
+        found_location = found.get("location") or found.get("found_location") or {}
+        if isinstance(lost_location, str):
+            lost_location = {"name": lost_location}
+        if isinstance(found_location, str):
+            found_location = {"name": found_location}
+
+        lost_lat = lost_location.get("lat")
+        lost_lon = lost_location.get("lon")
+        found_lat = found_location.get("lat")
+        found_lon = found_location.get("lon")
+        if all(isinstance(v, (int, float)) for v in (lost_lat, lost_lon, found_lat, found_lon)):
+            earth_km = 6371.0
+            lat1, lon1, lat2, lon2 = map(math.radians, (lost_lat, lost_lon, found_lat, found_lon))
+            dlat, dlon = lat2 - lat1, lon2 - lon1
+            a = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
+            km = earth_km * 2 * math.asin(min(1.0, math.sqrt(a)))
+            return max(0.0, 1.0 - km / 5.0)
+
+        lost_name = self._text(lost_location.get("name") or lost_location.get("address"))
+        found_name = self._text(found_location.get("name") or found_location.get("address"))
+        if not lost_name or not found_name:
+            return 0.0
+        if lost_name == found_name:
+            return 1.0
+
+        lost_parts = {w for w in lost_name.split() if w not in self.LOCATION_STOP_WORDS}
+        found_parts = {w for w in found_name.split() if w not in self.LOCATION_STOP_WORDS}
+        if lost_parts and found_parts:
+            overlap = lost_parts & found_parts
+            if overlap:
+                jaccard = len(overlap) / len(lost_parts | found_parts)
+                containment = len(overlap) / min(len(lost_parts), len(found_parts))
+                return round(max(jaccard, 0.85 * containment), 4)
+        seq = SequenceMatcher(None, lost_name, found_name).ratio()
+        return seq if seq >= 0.75 else 0.0
+
+    def _image_score(self, lost: Mapping, found: Mapping) -> tuple[float, bool]:
+        """Compare photos via perceptual dHash and/or CV embedding vector. Returns (score, compared)."""
+        dhash_score = None
+        lost_hash = lost.get("image_hash") or lost.get("phash")
+        found_hash = found.get("image_hash") or found.get("phash")
+        if lost_hash and found_hash:
+            try:
+                left = format(int(str(lost_hash).lower(), 16), "064b")
+                right = format(int(str(found_hash).lower(), 16), "064b")
+                distance = sum(a != b for a, b in zip(left, right))
+                dhash_score = max(0.0, 1.0 - distance / 20.0)
+            except (TypeError, ValueError):
+                pass
+
+        cv_score = None
+        lost_embedding = lost.get("image_embedding")
+        found_embedding = found.get("image_embedding")
+        if isinstance(lost_embedding, (list, tuple)) and isinstance(found_embedding, (list, tuple)):
+            if len(lost_embedding) == len(found_embedding) and lost_embedding:
+                dot = sum(float(a) * float(b) for a, b in zip(lost_embedding, found_embedding))
+                norm_a = math.sqrt(sum(float(a) ** 2 for a in lost_embedding))
+                norm_b = math.sqrt(sum(float(b) ** 2 for b in found_embedding))
+                if norm_a and norm_b:
+                    cosine = dot / (norm_a * norm_b)
+                    # Non-negative CV feature embeddings have baseline ~0.35 for unrelated images.
+                    if all(float(x) >= 0.0 for x in lost_embedding) and all(float(x) >= 0.0 for x in found_embedding):
+                        cv_score = min(1.0, max(0.0, (cosine - 0.35) / 0.65))
+                    else:
+                        cv_score = max(0.0, (cosine + 1.0) / 2.0)
+
+        if dhash_score is not None and cv_score is not None:
+            return (max(dhash_score, cv_score), True)
+        if dhash_score is not None:
+            return (dhash_score, True)
+        if cv_score is not None:
+            return (cv_score, True)
+        return (0.0, False)
+
+    def _score_pair_internal(self, lost: Mapping, found: Mapping, tfidf_score: Optional[float] = None) -> MatchResult:
+        lost_category = self._canonical_category(lost.get("category") or lost.get("item_name"))
+        found_category = self._canonical_category(found.get("category") or found.get("item_name"))
+
+        image_score, images_compared = self._image_score(lost, found)
+
+        scores = {
+            "category": self._category_score(lost_category, found_category),
+            "text": self._text_pair_score(lost, found, tfidf_score=tfidf_score),
+            "color": self._color_score(lost.get("color"), found.get("color")),
+            "brand": self._brand_score(lost.get("brand"), found.get("brand")),
+            "location": self._location_score(lost, found),
+            "date": self._date_score(lost, found),
+            "image": image_score,
+        }
+
+        has_brand_pair = bool(self._text(lost.get("brand")) and self._text(found.get("brand")))
+        has_color_pair = bool(self._text(lost.get("color")) and self._text(found.get("color")))
+        has_date_pair = bool(
+            (lost.get("date") or lost.get("lost_date") or lost.get("reported_at"))
+            and (found.get("date") or found.get("found_date") or found.get("reported_at"))
+        )
+        has_location_pair = bool(
+            (lost.get("location") or lost.get("lost_location"))
+            and (found.get("location") or found.get("found_location"))
+        )
+        has_category_pair = bool(lost_category and found_category)
+        has_text_pair = bool(self._build_text_doc(lost) and self._build_text_doc(found))
+
+        active_flags = {
+            "category": has_category_pair,
+            "text": has_text_pair,
+            "color": has_color_pair,
+            "brand": has_brand_pair,
+            "location": has_location_pair,
+            "date": has_date_pair,
+            "image": images_compared,
+        }
+
+        # Use dynamic weights for optional fields so missing photos/brands don't penalize good matches,
+        # while ensuring completely empty reports still score 0.
+        effective_weights = dict(self.weights)
+
+        active_weight_sum = sum(effective_weights[k] for k, active in active_flags.items() if active)
+        if active_weight_sum < 0.25:
+            confidence = 0.0
+        else:
+            weighted_sum = sum(scores[k] * effective_weights[k] for k, active in active_flags.items() if active)
+            confidence = weighted_sum / active_weight_sum
+
+        # A definite category mismatch should significantly reduce overall match similarity.
+        if has_category_pair and scores["category"] == 0.0:
+            confidence *= 0.60
+
+        reasons = []
+        if scores["category"] == 1.0:
+            reasons.append(f"Category matches ({lost_category})")
+        elif scores["category"] > 0:
+            reasons.append(f"Related categories ({lost_category} / {found_category})")
+        elif has_category_pair:
+            reasons.append(f"Category differs ({lost_category} vs {found_category})")
+
+        if scores["text"] >= 0.65:
+            reasons.append("Item name and description show strong NLP similarity")
+        elif scores["text"] >= 0.35:
+            reasons.append("Item description shares partial keywords")
+
+        if has_color_pair:
+            if scores["color"] >= 0.80:
+                reasons.append(f"Color matches ({lost.get('color')})")
+            else:
+                reasons.append(f"Color differs ({lost.get('color')} vs {found.get('color')})")
+
+        if has_brand_pair:
+            if scores["brand"] >= 0.80:
+                reasons.append(f"Brand matches ({lost.get('brand')})")
+            else:
+                reasons.append(f"Brand differs ({lost.get('brand')} vs {found.get('brand')})")
+
+        if has_location_pair:
+            if scores["location"] >= 0.70:
+                reasons.append("Location matches or is nearby")
+            else:
+                reasons.append("Location differs")
+
+        if has_date_pair and scores["date"] >= 0.70:
+            reasons.append("Lost and found dates are close")
+
+        if images_compared:
+            if scores["image"] >= 0.65:
+                reasons.append("Visual photo similarity detected")
+            else:
+                reasons.append("Uploaded photos appear visually different")
+
+        if active_weight_sum < 0.25 or not reasons:
+            reasons = ["Insufficient item information for a reliable comparison"]
+
+        report_id = found.get("id") or found.get("_id") or found.get("report_id")
+        return MatchResult(report_id, round(min(1.0, max(0.0, confidence)), 6), scores, reasons)
+
+    def score_pair(self, lost: Mapping, found: Mapping) -> MatchResult:
+        return self._score_pair_internal(lost, found)
+
+    def find_matches(self, lost_report: Mapping, found_reports: Iterable[Mapping], limit: int = 10) -> list:
+        """Return potential matches ranked from highest to lowest similarity."""
+        found_list = list(found_reports)
+        if not found_list:
+            return []
+        mat = self._compute_corpus_text_matrix([lost_report], found_list)
+        ranked = []
+        for idx, report in enumerate(found_list):
+            tfidf_score = float(mat[0, idx]) if mat is not None else None
+            match = self._score_pair_internal(lost_report, report, tfidf_score=tfidf_score)
+            if match.confidence >= self.threshold:
+                ranked.append(match)
+        ranked.sort(key=lambda match: match.confidence, reverse=True)
+        return [match.as_dict() for match in ranked[:max(0, limit)]]
+
+    def find_pair_matches(self, lost_reports: Iterable[Mapping], found_reports: Iterable[Mapping], limit: int = 10) -> dict:
+        """Return ranked matches grouped by lost-report ID."""
+        lost_list = list(lost_reports)
+        found_list = list(found_reports)
+        if not lost_list or not found_list:
+            return {
+                (lost.get("id") or lost.get("_id") or lost.get("report_id")): []
+                for lost in lost_list
+            }
+
+        mat = self._compute_corpus_text_matrix(lost_list, found_list)
+        grouped = {}
+        for i, lost in enumerate(lost_list):
+            lost_id = lost.get("id") or lost.get("_id") or lost.get("report_id")
+            ranked = []
+            for j, found in enumerate(found_list):
+                tfidf_score = float(mat[i, j]) if mat is not None else None
+                match = self._score_pair_internal(lost, found, tfidf_score=tfidf_score)
+                if match.confidence >= self.threshold:
+                    ranked.append(match)
+            ranked.sort(key=lambda m: m.confidence, reverse=True)
+            grouped[lost_id] = [m.as_dict() for m in ranked[:max(0, limit)]]
+        return grouped
+
+
+def find_matches(lost_report: Mapping, found_reports: Iterable[Mapping], threshold: float = 0.55, limit: int = 10) -> list:
+    return TraceBackMatcher(threshold=threshold).find_matches(lost_report, found_reports, limit)
+
+
+def calculate_match_score(lost_report: Mapping, found_report: Mapping) -> float:
+    return TraceBackMatcher().score_pair(lost_report, found_report).confidence

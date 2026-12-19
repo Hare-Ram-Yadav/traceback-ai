@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard | TraceBack AI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'DM Sans', sans-serif; }
+    h1, h2, h3 { font-family: 'Manrope', sans-serif; }
+    .soft-shadow { box-shadow: 0 10px 35px rgba(31, 41, 55, 0.06); }
+  </style>
+</head>
+<body class="min-h-screen bg-[#f4f5f7] text-ink">
+  <%
+    const closedStatuses = ['recovered', 'resolved', 'claimed', 'returned'];
+    const unreadCount = typeof unreadNotifications !== 'undefined' ? unreadNotifications : (Array.isArray(notifications) ? notifications.filter((n) => !n.read).length : 0);
+    const totalReports = typeof stats !== 'undefined' ? stats.total : 0;
+    const planPct = Math.min(100, Math.round((totalReports / 50) * 100));
+  %>
+  <div class="flex min-h-screen">
+    <aside class="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-gray-200 bg-white px-5 py-6 lg:flex">
+      <a href="/" class="flex items-center gap-3 px-2">
+        <div class="grid h-10 w-10 place-items-center rounded-xl bg-brand text-white shadow-lg shadow-indigo-200">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"></path>
+          </svg>
+        </div>
+        <span class="text-lg font-bold tracking-tight">TraceBack AI</span>
+      </a>
+
+      <nav class="mt-10 space-y-1 text-sm font-medium">
+        <a href="/dashboard" class="flex items-center gap-3 rounded-xl bg-indigo-50 px-3 py-3 text-brand">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>
+          Dashboard
+        </a>
+        <a href="/matches" class="flex items-center gap-3 rounded-xl px-3 py-3 text-gray-500 transition hover:bg-gray-50 hover:text-ink">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
+          AI Matches
+        </a>
+        <a href="/history" class="flex items-center gap-3 rounded-xl px-3 py-3 text-gray-500 transition hover:bg-gray-50 hover:text-ink">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5M12 7v5l3 2"></path></svg>
+          History
+        </a>
+        <a href="/analytics" class="flex items-center gap-3 rounded-xl px-3 py-3 text-gray-500 transition hover:bg-gray-50 hover:text-ink">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18M7 16l4-5 3 3 5-7"></path></svg>
+          Analytics
+        </a>
+        <% if (typeof user !== 'undefined' && ['claim_verifier', 'admin'].includes(user.role)) { %>
+          <a href="/claim-verification" class="flex items-center gap-3 rounded-xl px-3 py-3 text-gray-500 transition hover:bg-gray-50 hover:text-ink">
+            Claim verification
+          </a>
+        <% } %>
+        <% if (typeof user !== 'undefined' && user.role === 'admin') { %>
+          <a href="/admin" class="flex items-center gap-3 rounded-xl px-3 py-3 text-gray-500 transition hover:bg-gray-50 hover:text-ink">
+            Admin dashboard
+          </a>
+        <% } %>
+      </nav>
+
+      <div class="mt-8 border-t border-gray-100 pt-6">
+        <p class="mb-2 px-3 text-xs font-bold uppercase tracking-[0.18em] text-gray-400">Workspace</p>
+        <a href="/settings" class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-gray-500 transition hover:bg-gray-50 hover:text-ink">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-2.6V20a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L7.6 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 6.4 14h-.2v-2.6h.2a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L7.6 8.4 9.4 6.6l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6v-.2H15v.2a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.8 1.8-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2V14H21a1.7 1.7 0 0 0-1.6 1z"></path></svg>
+          Settings
+        </a>
+      </div>
+
+      <div class="mt-auto rounded-2xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50 p-4">
+        <div class="mb-3 flex items-center justify-between">
+          <span class="text-xs font-bold text-gray-500"><%= typeof user !== 'undefined' ? (user.plan === 'free' ? 'Free plan' : user.plan === 'monthly' ? 'Monthly plan' : 'Yearly plan') : 'Free plan' %></span><span class="text-xs font-bold text-brand"><%= totalReports %>/50 reports</span>
+        </div>
+        <div class="h-1.5 overflow-hidden rounded-full bg-indigo-100"><div class="h-full rounded-full bg-brand" style="width:<%= planPct %>%"></div></div>
+        <a href="/pricing" class="mt-3 block text-xs font-bold text-brand">Upgrade plan →</a>
+      </div>
+    </aside>
+
+    <main class="w-full lg:ml-64">
+      <header class="sticky top-0 z-10 flex h-20 items-center justify-between border-b border-gray-200 bg-white/90 px-5 backdrop-blur md:px-8">
+        <a href="/history" class="rounded-lg border border-gray-200 p-2 text-gray-500 lg:hidden" aria-label="Open history">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+        </a>
+        <div class="hidden md:block">
+          <p class="text-xs font-semibold uppercase tracking-widest text-gray-400">Workspace</p>
+          <p class="mt-0.5 text-sm font-bold">Personal dashboard</p>
+        </div>
+        <a href="/#report" class="flex items-center gap-2 rounded-xl border border-indigo-100 bg-indigo-50/70 px-3 py-2 text-xs font-bold text-brand hover:bg-indigo-100">
+          + Report Lost / Found Item
+        </a>
+        <div class="ml-auto flex items-center gap-3">
+          <a href="#notifications" class="relative grid h-10 w-10 place-items-center rounded-full border border-gray-200 text-gray-500 hover:bg-gray-50" aria-label="View notifications">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"></path></svg>
+            <% if (unreadCount > 0) { %>
+              <span class="absolute right-2 top-2 h-2 w-2 rounded-full border-2 border-white bg-red-500"></span>
+            <% } %>
+          </a>
+          <div class="h-9 w-px bg-gray-200"></div>
+          <a href="/profile" class="flex items-center gap-3">
+            <div class="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-indigo-400 to-violet-600 text-sm font-bold text-white">
+              <%= typeof user !== 'undefined' && user.name ? user.name.charAt(0).toUpperCase() : 'U' %>
+            </div>
+            <div class="hidden sm:block">
+              <p class="text-sm font-bold"><%= typeof user !== 'undefined' ? user.name : 'User' %></p>
+              <p class="text-xs text-gray-400"><%= typeof user !== 'undefined' ? user.role : 'user' %></p>
+            </div>
+          </a>
+          <form action="/logout" method="post">
+            <button type="submit" class="rounded-lg border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-50">Log out</button>
+          </form>
+        </div>
+      </header>
+
+      <div class="mx-auto max-w-[1180px] p-5 md:p-8">
+        <div class="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p class="mb-2 text-sm font-semibold text-brand">Overview</p>
+            <h1 class="text-3xl font-extrabold tracking-tight">Welcome back, <%= typeof user !== 'undefined' && user.name ? user.name.split(' ')[0] : 'User' %></h1>
+            <p class="mt-2 text-sm text-gray-500">Track your lost/found items, AI similarity matches, notifications, and claim status.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <a href="/#report" class="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-sm font-bold text-ink transition hover:bg-gray-50">
+              Report item
+            </a>
+            <form id="run-matching-form" action="/matches/run" method="post">
+              <button type="submit" class="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-brand px-5 text-sm font-bold text-white shadow-lg shadow-indigo-200 transition hover:-translate-y-0.5 hover:bg-indigo-600">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 5v14M5 12h14"></path></svg>
+                Run AI Matching
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <% if (typeof reportNotice !== 'undefined' && reportNotice) { %>
+          <div class="mb-4 rounded-xl border px-4 py-3 text-sm <%= reportNotice.type === 'error' ? 'border-red-200 bg-red-50 text-red-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700' %>" role="status">
+            <%= reportNotice.message %>
+          </div>
+        <% } %>
+        <% if (typeof matchingNotice !== 'undefined' && matchingNotice) { %>
+          <div class="mb-4 rounded-xl border px-4 py-3 text-sm <%= matchingNotice.type === 'error' ? 'border-red-200 bg-red-50 text-red-700' : 'border-indigo-200 bg-indigo-50 text-indigo-700' %>" role="status">
+            <%= matchingNotice.message %>
+          </div>
+        <% } %>
+        <% if (typeof claimNotice !== 'undefined' && claimNotice) { %>
+          <div class="mb-4 rounded-xl border px-4 py-3 text-sm <%= claimNotice.type === 'error' ? 'border-red-200 bg-red-50 text-red-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700' %>" role="status">
+            <%= claimNotice.message %>
+          </div>
+        <% } %>
+
+        <% if (typeof notifications !== 'undefined' && notifications && notifications.length) { %>
+          <section id="notifications" class="mb-6 rounded-2xl border border-indigo-100 bg-indigo-50/50 p-5" aria-label="Notifications">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-3">
+                <h2 class="text-lg font-bold">Notifications</h2>
+                <span class="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-brand"><%= unreadCount %> unread</span>
+              </div>
+              <% if (unreadCount > 0) { %>
+                <form action="/notifications/read-all" method="post">
+                  <button type="submit" class="rounded-lg border border-indigo-200 bg-white px-3 py-1 text-xs font-semibold text-brand hover:bg-indigo-50">Mark all read</button>
+                </form>
+              <% } %>
+            </div>
+            <div class="mt-3 space-y-2">
+              <% notifications.slice(0, 8).forEach((notification) => { %>
+                <article class="flex flex-wrap items-center justify-between gap-3 rounded-xl border <%= notification.read ? 'border-gray-100 bg-white/70' : 'border-indigo-200 bg-white' %> px-4 py-3">
+                  <div>
+                    <p class="text-sm font-bold"><%= notification.title %> <% if (!notification.read) { %><span class="ml-1 inline-block h-2 w-2 rounded-full bg-brand"></span><% } %></p>
+                    <p class="mt-1 text-xs text-gray-500"><%= notification.message %></p>
+                  </div>
+                  <% if (!notification.read) { %>
+                    <form action="/notifications/<%= notification._id %>/read" method="post">
+                      <button type="submit" class="rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-50">Mark read</button>
+                    </form>
+                  <% } %>
+                </article>
+              <% }) %>
+            </div>
+          </section>
+        <% } %>
+
+        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <article class="soft-shadow rounded-2xl border border-gray-100 bg-white p-5">
+            <div class="flex items-center justify-between"><div class="grid h-10 w-10 place-items-center rounded-xl bg-indigo-50 text-brand"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4zM8 9h8M8 13h5"></path></svg></div></div>
+            <p class="mt-5 text-sm font-medium text-gray-500">My Reports</p><p class="mt-1 text-3xl font-extrabold"><%= typeof stats !== 'undefined' ? stats.total : 0 %></p>
+          </article>
+          <article class="soft-shadow rounded-2xl border border-gray-100 bg-white p-5">
+            <div class="flex items-center justify-between"><div class="grid h-10 w-10 place-items-center rounded-xl bg-emerald-50 text-emerald-600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M8 12l3 3 5-6"></path></svg></div></div>
+            <p class="mt-5 text-sm font-medium text-gray-500">Returned</p><p class="mt-1 text-3xl font-extrabold"><%= typeof stats !== 'undefined' ? stats.resolved : 0 %></p>
+          </article>
+          <article class="soft-shadow rounded-2xl border border-gray-100 bg-white p-5">
+            <div class="flex items-center justify-between"><div class="grid h-10 w-10 place-items-center rounded-xl bg-amber-50 text-amber-600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.6L2.5 17a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 3.6a2 2 0 0 0-3.4 0z"></path></svg></div></div>
+            <p class="mt-5 text-sm font-medium text-gray-500">Active</p><p class="mt-1 text-3xl font-extrabold"><%= typeof stats !== 'undefined' ? stats.pending : 0 %></p>
+          </article>
+          <article class="soft-shadow rounded-2xl border border-gray-100 bg-white p-5">
+            <div class="flex items-center justify-between"><div class="grid h-10 w-10 place-items-center rounded-xl bg-violet-50 text-violet-600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></div><span class="rounded-full bg-indigo-50 px-2 py-1 text-xs font-bold text-brand">AI</span></div>
+            <p class="mt-5 text-sm font-medium text-gray-500">AI Matches</p><p class="mt-1 text-2xl font-extrabold"><%= typeof stats !== 'undefined' ? stats.response : 'No matches' %></p>
+          </article>
+        </section>
+
+        <section class="mt-6" id="possible-matches">
+          <article class="soft-shadow rounded-2xl border border-gray-100 bg-white p-5 md:p-6">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-lg font-bold">Possible matches</h2>
+                <p class="mt-1 text-xs text-gray-400">Weighted similarity scores from MatchingAI (not calibrated probabilities)</p>
+              </div>
+              <% const matchItems = typeof possibleMatches !== 'undefined' ? possibleMatches : []; %>
+              <% if (matchItems.length) { %>
+                <span class="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-brand"><%= matchItems.length %> found</span>
+              <% } %>
+            </div>
+
+            <% if (matchItems.length) { %>
+              <div class="mt-5 grid gap-4 md:grid-cols-2">
+                <% matchItems.forEach((item) => { %>
+                  <article class="rounded-xl border border-gray-100 p-4 transition hover:border-indigo-100 hover:bg-indigo-50/40">
+                    <div class="flex items-start justify-between gap-3">
+                      <div class="min-w-0">
+                        <p class="truncate text-sm font-bold"><%= item.title %></p>
+                        <% if (item.lostItemName) { %>
+                          <p class="mt-1 truncate text-xs text-gray-500">For your lost report: <strong><%= item.lostItemName %></strong></p>
+                        <% } %>
+                        <% if (item.location) { %>
+                          <p class="mt-0.5 truncate text-xs text-gray-400">Location: <%= item.location %></p>
+                        <% } %>
+                      </div>
+                      <span class="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-600" title="Weighted similarity score, not a calibrated probability"><%= item.score %>% · <%= item.matchBand || 'Match' %></span>
+                    </div>
+
+                    <% if (item.imageUrl) { %>
+                      <img src="<%= item.imageUrl %>" alt="<%= item.title %>" class="mt-3 h-36 w-full rounded-lg object-cover">
+                    <% } %>
+
+                    <% if (item.description) { %>
+                      <p class="mt-3 line-clamp-2 text-xs leading-5 text-gray-500"><%= item.description %></p>
+                    <% } %>
+
+                    <% if (item.componentScores) { %>
+                      <div class="mt-3 flex flex-wrap gap-1.5 text-[11px] text-gray-600">
+                        <span class="rounded bg-gray-100 px-2 py-0.5">Category: <%= item.componentScores.category || 0 %>%</span>
+                        <span class="rounded bg-gray-100 px-2 py-0.5">NLP Text: <%= item.componentScores.text || 0 %>%</span>
+                        <span class="rounded bg-gray-100 px-2 py-0.5">Color: <%= item.componentScores.color || 0 %>%</span>
+                        <span class="rounded bg-gray-100 px-2 py-0.5">Brand: <%= item.componentScores.brand || 0 %>%</span>
+                        <span class="rounded bg-gray-100 px-2 py-0.5">Location: <%= item.componentScores.location || 0 %>%</span>
+                        <span class="rounded bg-gray-100 px-2 py-0.5">Date: <%= item.componentScores.date || 0 %>%</span>
+                        <span class="rounded bg-gray-100 px-2 py-0.5">Image: <%= item.componentScores.image || 0 %>%</span>
+                      </div>
+                    <% } %>
+
+                    <% if (item.reasons && item.reasons.length) { %>
+                      <ul class="mt-3 space-y-1 text-xs text-gray-500">
+                        <% item.reasons.forEach((reason) => { %>
+                          <li>• <%= reason %></li>
+                        <% }) %>
+                      </ul>
+                    <% } %>
+
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+                      <a href="<%= item.url %>" class="text-xs font-bold text-brand hover:underline">View found item details →</a>
+                      <% if (item.matchId) { %>
+                        <form action="/matches/<%= item.matchId %>/feedback" method="post">
+                          <input type="hidden" name="feedback" value="incorrect">
+                          <button type="submit" class="text-[11px] font-semibold text-gray-500 hover:text-red-600">Report incorrect match</button>
+                        </form>
+                      <% } %>
+                    </div>
+
+                    <% if (item.lostItemId && item.foundItemId && !item.isOwnFoundItem) { %>
+                      <form action="/claims/request" method="post" class="claim-request-form mt-4 border-t border-gray-100 pt-3">
+                        <input type="hidden" name="lostItemId" value="<%= item.lostItemId %>">
+                        <input type="hidden" name="foundItemId" value="<%= item.foundItemId %>">
+                        <label class="mb-2 block text-xs font-semibold text-gray-600" for="claim-<%= item.lostItemId %>-<%= item.foundItemId %>">Ownership proof</label>
+                        <textarea id="claim-<%= item.lostItemId %>-<%= item.foundItemId %>" name="claimDetails" required minlength="10" maxlength="1000" rows="2" class="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs" placeholder="Describe a unique detail only the owner would know (at least 10 characters)"></textarea>
+                        <button type="submit" class="mt-3 inline-flex rounded-lg bg-brand px-3 py-2 text-xs font-bold text-white hover:bg-indigo-600">Claim this item</button>
+                      </form>
+                    <% } %>
+                  </article>
+                <% }) %>
+              </div>
+            <% } else { %>
+              <div class="mt-5 rounded-xl border border-dashed border-gray-200 px-4 py-8 text-center">
+                <% if (typeof stats !== 'undefined' && stats.foundMatchCount > 0) { %>
+                  <p class="text-sm font-semibold text-brand"><%= stats.foundMatchCount %> potential match(es) found for your found item report(s)</p>
+                  <p class="mt-1 text-xs text-gray-500">Only the matched owner can submit a claim. Review your found-item matches on the AI Matches page.</p>
+                  <a href="/matches" class="mt-3 inline-flex rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-600">View AI Matches →</a>
+                <% } else { %>
+                  <p class="text-sm font-semibold text-gray-500">No new possible matches found</p>
+                  <p class="mt-1 text-xs text-gray-400">Run AI Matching or submit a lost item report to compare against found items.</p>
+                <% } %>
+              </div>
+            <% } %>
+          </article>
+        </section>
+
+        <% if ((typeof myClaims !== 'undefined' && myClaims.length) || (typeof incomingClaims !== 'undefined' && incomingClaims.length)) { %>
+          <section class="mt-6 grid gap-6 xl:grid-cols-2" id="claims-section">
+            <article class="soft-shadow rounded-2xl border border-gray-100 bg-white p-5 md:p-6">
+              <h2 class="text-lg font-bold">My Claim Requests</h2>
+              <p class="mt-1 text-xs text-gray-400">Track verification and approval of items you claimed</p>
+              <% if (typeof myClaims !== 'undefined' && myClaims.length) { %>
+                <div class="mt-4 space-y-3">
+                  <% myClaims.forEach((claim) => { %>
+                    <div class="rounded-xl border border-gray-100 p-4">
+                      <div class="flex items-center justify-between gap-2">
+                        <strong class="text-sm"><%= claim.lostItem ? claim.lostItem.itemName : 'Lost item' %></strong>
+                        <span class="rounded-full px-2.5 py-0.5 text-xs font-bold <%= claim.status === 'approved' ? 'bg-emerald-50 text-emerald-700' : (claim.status === 'rejected' ? 'bg-red-50 text-red-700' : (claim.status === 'cancelled' ? 'bg-gray-100 text-gray-600' : (claim.status === 'under_review' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'))) %>">
+                          <%= claim.status %>
+                        </span>
+                      </div>
+                      <p class="mt-1 text-xs text-gray-500">Found match: <%= claim.foundItem ? claim.foundItem.itemName : 'Found item' %> (<%= claim.matchPercentage %>% similarity)</p>
+                      <p class="mt-1 text-xs text-gray-500">Finder verified: <strong><%= claim.finderVerified ? 'Yes' : 'Pending' %></strong> · Item status: <strong><%= claim.lostItem && ['returned', 'recovered', 'resolved'].includes(claim.lostItem.status) ? 'Returned' : (claim.lostItem ? claim.lostItem.status : 'N/A') %></strong></p>
+                      <% if (claim.reviewNote) { %>
+                        <p class="mt-1 text-xs text-gray-500">Review note: <%= claim.reviewNote %></p>
+                      <% } %>
+                      <% if (['pending', 'under_review'].includes(claim.status)) { %>
+                        <form action="/claims/<%= claim._id %>/cancel" method="post" class="mt-2">
+                          <button type="submit" class="rounded-lg border border-gray-200 px-2.5 py-1 text-[11px] font-semibold text-gray-600 hover:bg-red-50 hover:text-red-600">Cancel claim</button>
+                        </form>
+                      <% } else if (claim.status === 'approved' && claim.lostItem && claim.lostItem.status === 'claim_approved') { %>
+                        <form action="/claims/<%= claim._id %>/return" method="post" class="mt-2">
+                          <button type="submit" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700">Confirm item received (Returned)</button>
+                        </form>
+                      <% } %>
+                    </div>
+                  <% }) %>
+                </div>
+              <% } else { %>
+                <p class="mt-4 text-xs text-gray-400">You have not submitted any claims yet.</p>
+              <% } %>
+            </article>
+
+            <article class="soft-shadow rounded-2xl border border-gray-100 bg-white p-5 md:p-6">
+              <h2 class="text-lg font-bold">Claims on Items You Found</h2>
+              <p class="mt-1 text-xs text-gray-400">Verify ownership proof before admin final approval</p>
+              <% if (typeof incomingClaims !== 'undefined' && incomingClaims.length) { %>
+                <div class="mt-4 space-y-3">
+                  <% incomingClaims.forEach((claim) => { %>
+                    <div class="rounded-xl border border-gray-100 p-4">
+                      <div class="flex items-center justify-between gap-2">
+                        <strong class="text-sm"><%= claim.foundItem ? claim.foundItem.itemName : 'Found item' %></strong>
+                        <span class="rounded-full px-2.5 py-0.5 text-xs font-bold <%= claim.status === 'approved' ? 'bg-emerald-50 text-emerald-700' : (claim.status === 'rejected' ? 'bg-red-50 text-red-700' : (claim.status === 'cancelled' ? 'bg-gray-100 text-gray-600' : (claim.status === 'under_review' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'))) %>">
+                          <%= claim.status %>
+                        </span>
+                      </div>
+                      <p class="mt-1 text-xs text-gray-500">Claimant: <%= claim.claimant ? claim.claimant.name : 'User' %> · Similarity: <%= claim.matchPercentage %>%</p>
+                      <p class="mt-2 rounded-lg bg-gray-50 p-2.5 text-xs text-gray-600"><strong>Ownership proof:</strong> <%= claim.claimDetails %></p>
+                      <p class="mt-2 text-xs text-gray-500">Item status: <strong><%= claim.foundItem && ['returned', 'recovered', 'resolved'].includes(claim.foundItem.status) ? 'Returned' : (claim.foundItem ? claim.foundItem.status : 'found') %></strong></p>
+                      <% const isSelfClaim = claim.claimant && String(claim.claimant._id || claim.claimant) === String(user._id); %>
+                      <% if (isSelfClaim) { %>
+                        <p class="mt-2 text-xs font-semibold text-red-600">You cannot verify or approve your own claim.</p>
+                      <% } else if (['pending', 'under_review'].includes(claim.status)) { %>
+                        <% if (!claim.finderVerified) { %>
+                          <form action="/claims/<%= claim._id %>/verify" method="post" class="mt-3">
+                            <input type="text" name="finderNote" maxlength="1000" placeholder="Optional finder confirmation note" class="mb-2 w-full rounded-lg border border-gray-200 px-3 py-1.5 text-xs">
+                            <button type="submit" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700">Verify ownership</button>
+                          </form>
+                        <% } else { %>
+                          <p class="mt-2 text-xs font-semibold text-emerald-700">✓ Verified by you<%= claim.finderNote ? ' — ' + claim.finderNote : '' %></p>
+                        <% } %>
+                        <div class="mt-3 flex flex-wrap gap-2 border-t border-gray-100 pt-3">
+                          <form action="/claims/<%= claim._id %>/approve" method="post" class="flex flex-1 flex-wrap gap-2">
+                            <input type="text" name="reviewNote" maxlength="1000" placeholder="Approval note (optional)" class="min-w-[140px] flex-1 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs">
+                            <button type="submit" class="rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-600">Approve claim</button>
+                          </form>
+                          <form action="/claims/<%= claim._id %>/reject" method="post">
+                            <input type="hidden" name="reviewNote" value="Ownership proof could not be verified by finder.">
+                            <button type="submit" class="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50">Reject</button>
+                          </form>
+                        </div>
+                      <% } else if (claim.finderVerified) { %>
+                        <p class="mt-2 text-xs font-semibold text-emerald-700">✓ Verified by you<%= claim.finderNote ? ' — ' + claim.finderNote : '' %></p>
+                      <% } %>
+                      <% if (claim.status === 'approved' && claim.foundItem && claim.foundItem.status === 'claim_approved') { %>
+                        <form action="/claims/<%= claim._id %>/return" method="post" class="mt-3">
+                          <button type="submit" class="rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-600">Confirm physical handover (Returned)</button>
+                        </form>
+                      <% } %>
+                    </div>
+                  <% }) %>
+                </div>
+              <% } else { %>
+                <p class="mt-4 text-xs text-gray-400">No claims have been submitted for your found items.</p>
+              <% } %>
+            </article>
+          </section>
+        <% } %>
+
+        <section class="mt-6 grid gap-6 xl:grid-cols-[1.55fr_1fr]">
+          <article class="soft-shadow rounded-2xl border border-gray-100 bg-white p-5 md:p-6">
+            <div class="flex items-center justify-between">
+              <div><h2 class="text-lg font-bold">Report status</h2><p class="mt-1 text-xs text-gray-400">Based on your submitted reports</p></div>
+              <a href="/analytics" class="rounded-lg border border-gray-200 px-3 py-2 text-xs font-bold text-brand">View analytics</a>
+            </div>
+            <div class="mt-8 space-y-5">
+              <%
+                const dashboardStats = typeof stats !== 'undefined' ? stats : { lost: 0, found: 0, resolved: 0 };
+                const maxStat = Math.max(dashboardStats.lost || 0, dashboardStats.found || 0, dashboardStats.resolved || 0, 1);
+              %>
+              <div>
+                <div class="mb-2 flex justify-between text-xs font-semibold text-gray-500"><span>Lost reports</span><strong><%= dashboardStats.lost || 0 %></strong></div>
+                <div class="h-3 overflow-hidden rounded-full bg-red-50"><div class="h-full rounded-full bg-red-400" style="width:<%= Math.round(((dashboardStats.lost || 0) / maxStat) * 100) %>%"></div></div>
+              </div>
+              <div>
+                <div class="mb-2 flex justify-between text-xs font-semibold text-gray-500"><span>Found reports</span><strong><%= dashboardStats.found || 0 %></strong></div>
+                <div class="h-3 overflow-hidden rounded-full bg-emerald-50"><div class="h-full rounded-full bg-emerald-500" style="width:<%= Math.round(((dashboardStats.found || 0) / maxStat) * 100) %>%"></div></div>
+              </div>
+              <div>
+                <div class="mb-2 flex justify-between text-xs font-semibold text-gray-500"><span>Returned items</span><strong><%= dashboardStats.resolved || 0 %></strong></div>
+                <div class="h-3 overflow-hidden rounded-full bg-indigo-50"><div class="h-full rounded-full bg-brand" style="width:<%= Math.round(((dashboardStats.resolved || 0) / maxStat) * 100) %>%"></div></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="soft-shadow rounded-2xl border border-gray-100 bg-white p-5 md:p-6">
+            <div class="flex items-center justify-between"><h2 class="text-lg font-bold">Quick actions</h2><a href="/history" class="text-xs font-bold text-brand">View all</a></div>
+            <div class="mt-5 space-y-1">
+              <a href="/history" class="flex items-center gap-3 rounded-xl p-3 transition hover:bg-gray-50">
+                <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-indigo-50 text-brand"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4zM8 9h8M8 13h5"></path></svg></div>
+                <div class="min-w-0"><p class="truncate text-sm font-bold">Review your item reports</p><p class="mt-1 text-xs text-gray-400">Open lost, found, and claims history</p></div>
+              </a>
+              <a href="/#report" class="flex items-center gap-3 rounded-xl p-3 transition hover:bg-gray-50">
+                <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"></path></svg></div>
+                <div class="min-w-0"><p class="truncate text-sm font-bold">Report another item</p><p class="mt-1 text-xs text-gray-400">Add lost or found details and photo</p></div>
+              </a>
+            </div>
+          </article>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

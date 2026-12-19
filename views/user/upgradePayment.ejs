@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Upgrade Plan | TraceBack AI</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: Arial, sans-serif; background: #f4f6fb; color: #1f2937; }
+    .payment-card { width: min(420px, calc(100% - 32px)); padding: 28px; background: #fff; border-radius: 14px; box-shadow: 0 10px 30px rgba(31, 41, 55, .10); }
+    h1 { margin: 0 0 8px; font-size: 24px; }
+    .subtitle { margin: 0 0 22px; color: #6b7280; }
+    .plans { display: grid; gap: 10px; }
+    .plan { display: flex; align-items: center; gap: 12px; padding: 14px; border: 2px solid #e5e7eb; border-radius: 10px; cursor: pointer; }
+    .plan:has(input:checked) { border-color: #2563eb; background: #eff6ff; }
+    .plan-details { flex: 1; }
+    .plan-details strong, .plan-details span { display: block; }
+    .plan-details span { margin-top: 3px; color: #6b7280; font-size: 13px; }
+    .price { font-weight: bold; }
+    button { width: 100%; margin-top: 18px; padding: 13px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; font-size: 16px; font-weight: bold; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+    .back { display: block; text-align: center; margin-top: 14px; color: #2563eb; text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main class="payment-card">
+    <h1>Upgrade your plan</h1>
+    <p class="subtitle">Current plan: <strong><%= typeof currentPlan !== 'undefined' ? currentPlan : 'free' %></strong></p>
+
+    <form action="/user/upgrade-payment" method="POST">
+      <div class="plans">
+        <label class="plan">
+          <input type="radio" name="plan" value="monthly" <%= typeof currentPlan !== 'undefined' && currentPlan === 'yearly' ? '' : 'checked' %>>
+          <span class="plan-details">
+            <strong>Premium Monthly</strong>
+            <span>Cancel anytime</span>
+          </span>
+          <span class="price">$9.99/mo</span>
+        </label>
+
+        <label class="plan">
+          <input type="radio" name="plan" value="yearly" <%= typeof currentPlan !== 'undefined' && currentPlan === 'yearly' ? 'checked' : '' %>>
+          <span class="plan-details">
+            <strong>Premium Yearly</strong>
+            <span>Save 20% compared to monthly</span>
+          </span>
+          <span class="price">$95.90/yr</span>
+        </label>
+      </div>
+
+      <button type="submit">Activate selected plan</button>
+    </form>
+    <a class="back" href="/dashboard">← Back to Dashboard</a>
+  </main>
+</body>
+</html>

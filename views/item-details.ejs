@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= pageTitle %> | TraceBack AI</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f4f7fb;font-family:Arial,sans-serif;color:#193b65}.main{width:min(880px,calc(100% - 32px));margin:36px auto}.card{display:grid;grid-template-columns:260px 1fr;gap:28px;padding:28px;background:#fff;border:1px solid #e4edf7;border-radius:16px;box-shadow:0 12px 35px #193b650d}.photo{width:100%;height:260px;border-radius:12px;object-fit:cover;background:#eef5fc}.placeholder{display:grid;place-items:center;color:#70839b}.badge{display:inline-block;padding:6px 10px;border-radius:20px;background:#edf6ff;font-weight:700;font-size:12px}.lost{background:#fff2df;color:#9a5a00}.found{background:#eaf8ef;color:#176b36}.returned{background:#e0f2fe;color:#0369a1}.verified{background:#dcfce7;color:#166534}.detail{margin:8px 0;color:#5c728d}h1{margin:12px 0}.back{display:inline-block;margin-bottom:16px;color:#2877c7;text-decoration:none;font-weight:700}.box{margin-top:20px;padding:20px;background:#fff;border:1px solid #e4edf7;border-radius:16px}.row{padding:12px 0;border-bottom:1px solid #edf2f7}.row:last-child{border:0}.notice{padding:12px 14px;border-radius:10px;margin-bottom:16px;font-size:14px}.notice.success{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}.notice.error{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}input,textarea,select{width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px}button{padding:8px 14px;border:0;border-radius:8px;background:#2877c7;color:#fff;font-weight:700;cursor:pointer;font-size:13px}button.danger{background:#dc2626}@media(max-width:650px){.card,.form-grid{grid-template-columns:1fr}.photo{height:220px}}
+  </style>
+</head>
+<body>
+  <% const isReturned = ['recovered', 'resolved', 'returned'].includes(item.status); %>
+  <main class="main">
+    <a class="back" href="<%= isOwner ? '/history' : '/dashboard' %>">← Back</a>
+
+    <% if (typeof itemNotice !== 'undefined' && itemNotice) { %>
+      <div class="notice <%= itemNotice.type %>" role="status"><%= itemNotice.message %></div>
+    <% } %>
+
+    <article class="card">
+      <% if (item.imageUrl) { %>
+        <img class="photo" src="<%= item.imageUrl %>" alt="<%= item.itemName %>">
+      <% } else { %>
+        <div class="photo placeholder">No photo uploaded</div>
+      <% } %>
+      <div>
+        <span class="badge <%= item.type %>"><%= item.type === 'lost' ? 'Lost item' : 'Found item' %></span>
+        <% if (isReturned) { %><span class="badge returned">Returned</span><% } %>
+        <% if (item.verified) { %><span class="badge verified">✓ Verified</span><% } %>
+        <h1><%= item.itemName %></h1>
+        <p class="detail"><strong>Category:</strong> <%= item.category %></p>
+        <% if (item.brand) { %><p class="detail"><strong>Brand:</strong> <%= item.brand %></p><% } %>
+        <% if (item.color) { %><p class="detail"><strong>Color:</strong> <%= item.color %></p><% } %>
+        <% if (item.keywords) { %><p class="detail"><strong>Keywords:</strong> <%= item.keywords %></p><% } %>
+        <p class="detail"><strong>Location:</strong> <%= item.location %></p>
+        <p class="detail"><strong>Date:</strong> <%= new Date(item.eventDate).toLocaleDateString('en-US', { timeZone: 'UTC' }) %></p>
+        <p class="detail"><strong>Description:</strong> <%= item.description %></p>
+        <% if (item.additionalDetails) { %><p class="detail"><strong>Additional details:</strong> <%= item.additionalDetails %></p><% } %>
+        <p class="detail"><strong>Status:</strong> <%= isReturned ? 'Returned' : item.status %></p>
+      </div>
+    </article>
+
+    <% if (typeof canModify !== 'undefined' && canModify) { %>
+      <section class="box">
+        <h2 style="margin-top:0;">Edit or Delete Report</h2>
+        <form action="/items/<%= item._id %>/edit" method="post">
+          <div class="form-grid">
+            <label>Item name<input type="text" name="itemName" value="<%= item.itemName %>" required maxlength="120"></label>
+            <label>Category<input type="text" name="category" value="<%= item.category %>" required maxlength="60"></label>
+            <label>Brand<input type="text" name="brand" value="<%= item.brand || '' %>" maxlength="60"></label>
+            <label>Color<input type="text" name="color" value="<%= item.color || '' %>" maxlength="60"></label>
+            <label>Location<input type="text" name="location" value="<%= item.location %>" required maxlength="120"></label>
+            <label>Keywords<input type="text" name="keywords" value="<%= item.keywords || '' %>" maxlength="300"></label>
+          </div>
+          <label style="display:block;margin-top:10px;">Description<textarea name="description" rows="2" required maxlength="1000"><%= item.description %></textarea></label>
+          <label style="display:block;margin-top:10px;">Additional identifying details<textarea name="additionalDetails" rows="2" maxlength="1000"><%= item.additionalDetails || '' %></textarea></label>
+          <div style="margin-top:12px;display:flex;gap:10px;">
+            <button type="submit">Save changes & re-run AI</button>
+          </div>
+        </form>
+        <form action="/items/<%= item._id %>/delete" method="post" style="margin-top:10px;">
+          <button type="submit" class="danger">Delete report</button>
+        </form>
+      </section>
+    <% } %>
+
+    <% if (typeof relatedMatches !== 'undefined' && relatedMatches && relatedMatches.length) { %>
+      <section class="box">
+        <h2 style="margin-top:0;">AI Match History</h2>
+        <% relatedMatches.forEach(function(m) { %>
+          <div class="row">
+            <strong><%= item.type === 'lost' ? (m.foundItem ? m.foundItem.itemName : 'Found item') : (m.lostItem ? m.lostItem.itemName : 'Lost item') %></strong>
+            — <%= Math.round(m.similarityScore) %>% weighted similarity (<%= m.matchBand || 'Match' %> · <%= m.status %>)
+            <% if (m.reasons && m.reasons.length) { %>
+              <p class="detail" style="margin-top:4px;font-size:13px;">Reasons: <%= m.reasons.join(' · ') %></p>
+            <% } %>
+          </div>
+        <% }) %>
+      </section>
+    <% } %>
+
+    <% if (typeof history !== 'undefined' && history && history.length) { %>
+      <section class="box">
+        <h2 style="margin-top:0;">Activity Timeline</h2>
+        <% history.forEach(function(entry) { %>
+          <div class="row">
+            <strong><%= entry.newStatus %></strong>
+            <span class="detail" style="margin-left:8px;font-size:12px;"><%= new Date(entry.createdAt).toLocaleString() %></span>
+            <p class="detail" style="margin-top:4px;font-size:13px;"><%= entry.description %></p>
+          </div>
+        <% }) %>
+      </section>
+    <% } %>
+
+    <% if (!isOwner) { %>
+      <section class="box">
+        <h3 style="margin-top:0;">Report Suspicious Listing</h3>
+        <form action="/moderation/report" method="post" style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="hidden" name="targetType" value="item">
+          <input type="hidden" name="targetId" value="<%= item._id %>">
+          <input type="text" name="reason" required maxlength="160" placeholder="Reason (e.g. spam, misleading, duplicate)" style="flex:1;min-width:220px;">
+          <button type="submit" class="danger">Flag for admin review</button>
+        </form>
+      </section>
+    <% } %>
+  </main>
+</body>
+</html>
