@@ -9,4 +9,7 @@ node_modules/
 
 # Ignore log files
 *.log
-.env
+
+# Ignore Python bytecode caches
+__pycache__/
+*.py[cod]
